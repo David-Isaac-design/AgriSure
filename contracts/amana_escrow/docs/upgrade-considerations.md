@@ -16,7 +16,7 @@ upgrade automatically.
 
 ## Storage Layout Compatibility
 
-The contract uses a `CURRENT_SCHEMA_VERSION` constant (currently `1`) written
+The contract uses a `CURRENT_SCHEMA_VERSION` constant (currently `2`) written
 to instance storage at `initialize()`. Before any structural storage change,
 bump this version:
 
@@ -38,8 +38,9 @@ env.storage().instance().set(&DataKey::SchemaVersion, &2u32);
 
 The `DataKey` enum uses named variants. **Always append new variants** — never
 reorder or rename existing ones, as the XDR encoding is keyed by position.
-`DataKey` lives in `src/storage.rs`; `PartialDelivery(u64)` (#349) is the
-most recently appended variant.
+`DataKey` lives in `src/storage.rs`; the trade ceiling and per-token minimum
+keys were appended in schema version 2. Existing deployments continue to use
+`MAX_TRADE_VALUE` and `DEFAULT_MIN_TRADE_AMOUNT` when those keys are absent.
 
 ---
 

@@ -26,7 +26,6 @@ pub mod events;
 mod fees;
 mod partial_delivery;
 pub mod storage;
-mod trade;
 pub mod trade;
 pub mod types;
 
@@ -51,8 +50,12 @@ pub const MAX_HASH_LEN: u32 = 256;
 
 /// Current on-chain persistent storage schema version. Bump this whenever the
 /// persistent layout changes so a future upgrade can branch on
-/// `get_schema_version()` and run the matching migration. See SECURITY.md.
-pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+/// `get_schema_version()` and run the matching migration. Version 2 appends the
+/// configurable trade amount keys; older deployments use the documented default.
+pub const CURRENT_SCHEMA_VERSION: u32 = 2;
+
+/// Schema version for deployments created before the version key was stored.
+pub const LEGACY_SCHEMA_VERSION: u32 = 1;
 
 /// Event schema version, distinct from the storage schema version.
 ///
@@ -74,6 +77,9 @@ pub const EVENT_SCHEMA_VERSION: u32 = 1;
 /// Maximum single-trade escrow value in stroops (i128). Set to 1 trillion cNGN
 /// to guard against fat-finger amounts that would exhaust token supply.
 pub const MAX_TRADE_VALUE: i128 = 1_000_000_000_000_i128;
+
+/// Default minimum trade amount per token, in that token's smallest unit.
+pub const DEFAULT_MIN_TRADE_AMOUNT: i128 = 1;
 
 /// Default cap on how many times one trade's delivery deadline may be extended
 /// (#194). Without a cap a seller can extend indefinitely, locking the buyer's
@@ -139,7 +145,7 @@ pub const PARTIAL_DELIVERY_ACCEPT_WINDOW_SECS: u64 = 3 * 24 * 60 * 60;
 // Escrow Contract
 //
 // The `#[contractimpl]` surface is split across cohesive modules; see the
-// module map in `docs/eziagric_contract_overview.md`:
+// module map in `docs/agrisure_contract_overview.md`:
 //
 //   admin.rs   — initialize, registries, pause, assets, timelock, clawback, upgrade
 //   fees.rs    — fee rate, accrual/withdrawal, bps math helpers

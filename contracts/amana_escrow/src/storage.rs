@@ -105,6 +105,9 @@ pub enum DataKey {
     PartialDelivery(u64),
     /// Admin-configured maximum trade amount. Absent means use MAX_TRADE_VALUE.
     MaxTradeAmount,
+    /// Admin-configured minimum trade amount for an escrow token. Absent means
+    /// use DEFAULT_MIN_TRADE_AMOUNT.
+    MinTradeAmount(Address),
 }
 
 // ---------------------------------------------------------------------------

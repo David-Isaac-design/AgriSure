@@ -22,7 +22,7 @@
 
 ## Contract reference
 
-- [Contract overview](eziagric_contract_overview.md)
+- [Contract overview](agrisure_contract_overview.md)
 - [Contract error codes](contract-error-codes.md)
 - [Event schema](event-schema.md)
 - [ABI snapshots](../contracts/snapshots/README.md)

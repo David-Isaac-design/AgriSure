@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Admin-configurable minimum trade amounts per escrow token, with a one-unit default and ceiling validation.
+
+### Fixed
+- Restored the Soroban workspace inputs and generated event schema; preserved the existing `create_trade` argument interface.
+- Rebranded the UI, documentation, and deployment references; repaired stale setup and architecture links.
+
 ## [0.1.0] - 2025-03-24
 
 ### Added
@@ -34,5 +41,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Distributed tracing guide
 - Security and operations documentation
 
-[Unreleased]: https://github.com/EziAgric/EziAgric/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/EziAgric/EziAgric/releases/tag/v0.1.0
+[Unreleased]: https://github.com/David-Isaac-design/AgriSure/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/David-Isaac-design/AgriSure/releases/tag/v0.1.0

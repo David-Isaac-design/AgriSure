@@ -274,13 +274,13 @@ impl EscrowContract {
     /// Returns the persistent storage schema version of this contract instance.
     ///
     /// Instances initialized before schema versioning existed have no stored
-    /// value and report version 1 (the original layout), so upgrades can branch
-    /// on this number to decide whether a migration is required. Read-only.
+    /// value and report `LEGACY_SCHEMA_VERSION`, so upgrades can branch on this
+    /// number to decide whether a migration is required. Read-only.
     pub fn get_schema_version(env: Env) -> u32 {
         env.storage()
             .instance()
             .get(&DataKey::SchemaVersion)
-            .unwrap_or(CURRENT_SCHEMA_VERSION)
+            .unwrap_or(LEGACY_SCHEMA_VERSION)
     }
 
     // -----------------------------------------------------------------------
@@ -815,6 +815,21 @@ impl EscrowContract {
         admin.require_auth();
         
         assert!(max_amount > 0, "max_amount must be greater than zero");
+
+        let token: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::CngnContract)
+            .expect("Not initialized");
+        let min_amount: i128 = env
+            .storage()
+            .instance()
+            .get(&DataKey::MinTradeAmount(token))
+            .unwrap_or(DEFAULT_MIN_TRADE_AMOUNT);
+        assert!(
+            max_amount >= min_amount,
+            "max_amount cannot be below the configured minimum"
+        );
         
         env.storage()
             .instance()
@@ -830,5 +845,36 @@ impl EscrowContract {
             .instance()
             .get(&DataKey::MaxTradeAmount)
             .unwrap_or(MAX_TRADE_VALUE)
+    }
+
+    /// Set the minimum accepted trade amount for `asset`. Admin only.
+    /// The minimum must be positive and cannot exceed the global trade ceiling.
+    pub fn set_min_trade_amount(env: Env, asset: Address, min_amount: i128) {
+        let admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .expect("Not initialized");
+        admin.require_auth();
+
+        assert!(min_amount > 0, "min_amount must be greater than zero");
+        assert!(
+            min_amount <= Self::get_max_trade_amount(env.clone()),
+            "min_amount cannot exceed the maximum trade amount"
+        );
+
+        env.storage()
+            .instance()
+            .set(&DataKey::MinTradeAmount(asset), &min_amount);
+        Self::bump_instance_ttl(&env);
+    }
+
+    /// Get the minimum accepted trade amount for `asset`.
+    /// Returns `DEFAULT_MIN_TRADE_AMOUNT` until the admin configures a value.
+    pub fn get_min_trade_amount(env: Env, asset: Address) -> i128 {
+        env.storage()
+            .instance()
+            .get(&DataKey::MinTradeAmount(asset))
+            .unwrap_or(DEFAULT_MIN_TRADE_AMOUNT)
     }
 }

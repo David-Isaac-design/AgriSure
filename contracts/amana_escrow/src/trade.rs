@@ -5,32 +5,6 @@ use soroban_sdk::{Address, Env, String, Vec, contractimpl, panic_with_error, tok
 
 use crate::*;
 
-/// Loss ratio for trade cancellation/refund calculations.
-/// buyer_pct and seller_pct must sum to exactly 100.
-#[contracttype]
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LossRatio {
-    pub buyer_pct: u32,
-    pub seller_pct: u32,
-}
-
-impl LossRatio {
-    /// Validate that buyer_pct + seller_pct = 100
-    pub fn validate(&self) {
-        assert!(self.buyer_pct <= 100, "buyer_pct must not exceed 100");
-        assert!(self.seller_pct <= 100, "seller_pct must not exceed 100");
-        assert!(
-            self.buyer_pct + self.seller_pct == 100,
-            "loss ratios must sum to 100"
-        );
-    }
-
-    /// Convert percentage to basis points for internal use
-    pub fn to_bps(&self) -> (u32, u32) {
-        (self.buyer_pct * 100, self.seller_pct * 100)
-    }
-}
-
 #[contractimpl]
 impl EscrowContract {
     // -----------------------------------------------------------------------
@@ -50,7 +24,8 @@ impl EscrowContract {
         buyer: Address,
         seller: Address,
         amount: i128,
-        loss_ratio: LossRatio,
+        buyer_loss_bps: u32,
+        seller_loss_bps: u32,
         expires_at: Option<u64>,
     ) -> u64 {
         Self::assert_not_paused(&env);
@@ -60,16 +35,33 @@ impl EscrowContract {
         // Use configurable max_trade_amount
         let max_amount = Self::get_max_trade_amount(&env);
         assert!(amount <= max_amount, "TradeValueTooLarge");
+
+        let cngn_address: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::CngnContract)
+            .expect("Not initialized");
+        let min_amount = Self::get_min_trade_amount(env.clone(), cngn_address.clone());
+        assert!(amount >= min_amount, "TradeAmountTooSmall");
         
         assert!(
             buyer != seller,
             "buyer and seller must be different addresses"
         );
         
-        // Validate loss_ratio sums to exactly 100
-        loss_ratio.validate();
-        
-        let (buyer_loss_bps, seller_loss_bps) = loss_ratio.to_bps();
+        // Bound each share before summing so malformed values cannot overflow.
+        assert!(
+            buyer_loss_bps <= 10_000,
+            "buyer_loss_bps must not exceed 10000"
+        );
+        assert!(
+            seller_loss_bps <= 10_000,
+            "seller_loss_bps must not exceed 10000"
+        );
+        assert!(
+            buyer_loss_bps + seller_loss_bps == 10_000,
+            "loss ratios must sum to 10000 (100%)"
+        );
         let now = env.ledger().timestamp();
         // Validate deadline is in the future when provided
         if let Some(deadline) = expires_at {
@@ -91,11 +83,6 @@ impl EscrowContract {
         env.storage()
             .instance()
             .set(&DataKey::TotalTrades, &(total_trades + 1));
-        let cngn_address: Address = env
-            .storage()
-            .instance()
-            .get(&DataKey::CngnContract)
-            .expect("Not initialized");
         let trade = Trade {
             trade_id,
             buyer: buyer.clone(),

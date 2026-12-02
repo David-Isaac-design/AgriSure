@@ -201,7 +201,7 @@ jobs:
           TTL: ${{ env.PREVIEW_TTL_SECONDS }}
         with:
           script: |
-            const marker = '<!-- eziagric-preview-bot -->';
+            const marker = '<!-- agrisure-preview-bot -->';
             const url = process.env.PREVIEW_URL;
             const frontendUrl = process.env.FRONTEND_URL || 'not available';
             const smoke = { success: '✅ passed', failure: '❌ failed' }[process.env.SMOKE] || '⚠️ not run';
@@ -253,7 +253,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
-            const marker = '<!-- eziagric-preview-bot -->';
+            const marker = '<!-- agrisure-preview-bot -->';
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner, repo: context.repo.repo,
               issue_number: context.payload.pull_request.number, per_page: 100,
@@ -301,7 +301,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
-            const marker = '<!-- eziagric-preview-bot -->';
+            const marker = '<!-- agrisure-preview-bot -->';
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner, repo: context.repo.repo,
               issue_number: context.payload.pull_request.number, per_page: 100,

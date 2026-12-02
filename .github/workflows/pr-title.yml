@@ -64,7 +64,7 @@ jobs:
             - `feat(api)!: drop v1 trade endpoints` ← `!` marks a **breaking change**
 
             Allowed types: `feat`, `fix`, `perf`, `security`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `revert`.
-            See [CONTRIBUTING.md](https://github.com/EziAgric/EziAgric/blob/main/CONTRIBUTING.md#commits-and-pr-titles).
+            See [CONTRIBUTING.md](https://github.com/David-Isaac-design/AgriSure/blob/main/CONTRIBUTING.md#commits-and-pr-titles).
 
       - name: Clear lint comment
         if: steps.lint.outputs.error_message == null

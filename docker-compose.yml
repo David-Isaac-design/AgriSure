@@ -1,4 +1,4 @@
-# Local/preview stack for EziAgric.
+# Local/preview stack for AgriSure.
 #
 # The `preview` profile backs the per-PR ephemeral environment used by
 # .github/workflows/preview.yml: backend + postgres + redis + frontend.
@@ -9,7 +9,7 @@
 # Frontend preview is optional and can be skipped by starting only the backend
 # services: `docker compose --profile preview up -d postgres redis backend-preview`.
 
-name: eziagric
+name: agrisure
 
 services:
   postgres:

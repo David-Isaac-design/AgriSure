@@ -4,7 +4,7 @@ metadata:
   name: backend
   labels:
     app.kubernetes.io/name: backend
-    app.kubernetes.io/part-of: eziagric
+    app.kubernetes.io/part-of: agrisure
 spec:
   replicas: 2
   selector:
@@ -14,7 +14,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: backend
-        app.kubernetes.io/part-of: eziagric
+        app.kubernetes.io/part-of: agrisure
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/eziagric/backend:1.0.0
+          image: ghcr.io/david-isaac-design/backend:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

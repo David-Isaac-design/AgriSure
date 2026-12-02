@@ -39,6 +39,6 @@ flowchart TB
 ```
 
 The full module map lives in the
-[contract overview](../eziagric_contract_overview.md#module-map).
+[contract overview](../agrisure_contract_overview.md#module-map).
 
 Up: [Containers](./containers.md)

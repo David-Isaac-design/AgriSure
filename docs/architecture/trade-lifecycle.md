@@ -73,7 +73,7 @@ sequenceDiagram
 ```
 
 Money math for every branch is documented in
-[the contract overview](../eziagric_contract_overview.md#partial-delivery) and
+[the contract overview](../agrisure_contract_overview.md#partial-delivery) and
 [ADR-002](../adr/ADR-002-escrow-loss-sharing-model.md).
 
 See also: [Dispute flow](./dispute-flow.md).

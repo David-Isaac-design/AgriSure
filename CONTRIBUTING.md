@@ -122,7 +122,7 @@ cd mobile && npm test -- --updateSnapshot
 ```
 
 Review all snapshot changes in PRs to ensure they reflect intended UI changes. Commit updated snapshots alongside code changes.
-# Contributing to EziAgric
+# Contributing to AgriSure
 
 ## Picking up an issue (Drips Wave)
 
@@ -178,26 +178,25 @@ npx commitlint --from origin/main --to HEAD --verbose
 
 ## Load testing
 
-Write-path load tests live under `k6/` and use [k6](https://k6.io). Each scenario targets one endpoint group:
+The backend trade read load check uses [k6](https://k6.io) and lives at
+`backend/k6/trades.js`:
 
 | File | Coverage |
 |---|---|
-| `k6/deposit.js` | `POST /api/v1/trades/:id/deposit` |
-| `k6/confirm.js` | `POST /api/v1/trades/:id/confirm` |
-| `k6/dispute.js` | `POST /api/v1/trades/:id/dispute` |
+| `backend/k6/trades.js` | `GET /api/trades` and `GET /api/trades/:id` |
 
 **Environment variables:**
 
 | Variable | Description |
 |---|---|
-| `K6_API_URL` | Base URL of the target API, e.g. `https://staging.eziagric.app` |
-| `K6_AUTH_TOKEN` | Bearer token for an authenticated test user |
-| `K6_VUS` | Number of virtual users (default: 10) |
-| `K6_DURATION` | Test duration, e.g. `30s` (default: `30s`) |
+| `BASE_URL` | Base URL of the target API (default: `http://localhost:4000`) |
+| `TOKEN` | Bearer token for an authenticated test user |
+| `VUS` | Number of virtual users (default: 100) |
+| `DURATION` | Test duration (default: `60s`) |
 
 Run locally:
 ```sh
-K6_API_URL=http://localhost:4000 K6_AUTH_TOKEN=<token> k6 run k6/deposit.js
+BASE_URL=http://localhost:4000 TOKEN=<token> k6 run backend/k6/trades.js
 ```
 
 Add a new scenario file when introducing a new write endpoint expected to receive high traffic.

@@ -7,7 +7,7 @@ flowchart LR
         mobile["Mobile app<br/><code>mobile/</code><br/>React Native / Expo"]
     end
 
-    subgraph platform["EziAgric platform"]
+    subgraph platform["AgriSure platform"]
         api["API server<br/><code>backend/src/app.ts</code><br/>Node.js / TypeScript"]
         listener["Event listener<br/><code>eventListener.service.ts</code>"]
         workers["Background workers<br/><code>backend/src/jobs</code><br/>expiry, reconciliation, outbox"]

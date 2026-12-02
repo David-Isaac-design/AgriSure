@@ -36,7 +36,7 @@ function slugify(heading) {
 function anchorsOf(file) {
   const anchors = new Set();
   let inFence = false;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
     if (line.startsWith("```")) inFence = !inFence;
     if (inFence) continue;
     const match = line.match(/^#{1,6}\s+(.*)$/);
@@ -49,7 +49,7 @@ function anchorsOf(file) {
 function linksOf(file) {
   const links = [];
   let inFence = false;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
     if (line.startsWith("```")) inFence = !inFence;
     if (inFence) continue;
     for (const match of line.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {

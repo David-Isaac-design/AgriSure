@@ -441,4 +441,3 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 <!-- handsoff-issue-915 -->
 - #915: [Contracts] Write Rustdoc for dispute.rs public functions
-

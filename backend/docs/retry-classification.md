@@ -1,6 +1,6 @@
-# Retry Classification Rules — EziAgric Backend
+# Retry Classification Rules — AgriSure Backend
 
-Issue #220 introduces a shared retry wrapper (`src/lib/retry.ts`) with
+Issue #220 introduces a shared retry wrapper (`backend/src/lib/retry.ts`) with
 exponential backoff + full jitter, explicit error classification, and
 OpenTelemetry metrics. This document describes the classification rules
 and usage guidelines.

@@ -1,12 +1,12 @@
 # Architecture Diagrams
 
-Diagrams-as-code for EziAgric (Amana). Every diagram is a Mermaid block inside
+Diagrams-as-code for AgriSure (Amana). Every diagram is a Mermaid block inside
 a Markdown page, so GitHub renders a live preview directly in the file view
 and in PR diffs — there are no binary images to keep in sync.
 
 | Page | Level | What it answers |
 |---|---|---|
-| [System context](./system-context.md) | C4 L1 | Who uses EziAgric and which external systems it depends on |
+| [System context](./system-context.md) | C4 L1 | Who uses AgriSure and which external systems it depends on |
 | [Containers](./containers.md) | C4 L2 | The deployable pieces (web, mobile, API, workers, contract, data stores) and how they talk |
 | [Trade lifecycle](./trade-lifecycle.md) | Sequence + state | How a trade moves from creation to settlement on-chain and off-chain |
 | [Dispute flow](./dispute-flow.md) | Sequence | How disputes, mediator quorum and partial-delivery escalation resolve |
@@ -14,7 +14,13 @@ and in PR diffs — there are no binary images to keep in sync.
 
 Related references: [ADRs](../adr), [event flow](../event-flow.md),
 [data model](../data-model-relationships.md),
-[contract overview](../eziagric_contract_overview.md).
+[contract overview](../agrisure_contract_overview.md).
+
+## What counts as arch-affecting
+
+Update the relevant diagram when a change adds or removes a system component,
+changes which actor may call an entry point, or changes the message order that
+funds or settles a trade.
 
 ## Updating diagrams
 

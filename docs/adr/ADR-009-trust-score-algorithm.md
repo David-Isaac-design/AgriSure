@@ -4,8 +4,8 @@
 
 Accepted. Describes the algorithm specified in
 [backend/docs/trust-score.md](../../backend/docs/trust-score.md) and
-implemented in the backend reputation service
-(`backend/src/services/reputationService.ts`). That spec remains the reference
+implemented in the mobile reputation service
+(`mobile/src/services/reputationService.ts`). That spec remains the reference
 for exact constants and recompute mechanics. This ADR records **why** the
 algorithm looks the way it does.
 

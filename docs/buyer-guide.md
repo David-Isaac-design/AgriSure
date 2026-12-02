@@ -55,8 +55,6 @@ Soroban transactions. We recommend **Freighter** (browser extension).
 6. Open Amana, click **Connect wallet**, and approve the connection in
    Freighter.
 
-> 📸 *Screenshot: Freighter "Add asset" screen with cNGN selected*
-> (`docs/images/buyer-guide/01-add-trustline.png`)
 
 **Check before moving on:** the Amana header shows your shortened wallet
 address and your cNGN balance.
@@ -73,8 +71,6 @@ address and your cNGN balance.
    - **Grade, quantity and unit price.**
    - **Delivery terms:** location, deadline, who pays transport.
 
-> 📸 *Screenshot: listing detail with trust score and delivery terms*
-> (`docs/images/buyer-guide/02-listing.png`)
 
 **Tip:** for a first trade with a new or low-score seller, start with a
 smaller quantity.
@@ -96,8 +92,6 @@ smaller quantity.
 4. Wait for the seller to accept. You will get a notification. The trade
    status becomes **Created**.
 
-> 📸 *Screenshot: Propose trade form with loss-ratio slider*
-> (`docs/images/buyer-guide/03-propose-trade.png`)
 
 ## Step 4: Lock cNGN in escrow
 
@@ -127,8 +121,6 @@ sequenceDiagram
 can spend them. Before the seller dispatches, you can cancel and get a full
 refund with **Cancel trade**.
 
-> 📸 *Screenshot: trade page showing "Funded" status and escrow amount*
-> (`docs/images/buyer-guide/04-funded.png`)
 
 ## Step 5: Review the proof-of-delivery (PoD) evidence
 
@@ -147,8 +139,6 @@ physically arrived:
 - [ ] Packaging is intact and there is no spoilage
 - [ ] Delivered on or before the deadline
 
-> 📸 *Screenshot: Evidence tab with manifest and video proof*
-> (`docs/images/buyer-guide/05-evidence.png`)
 
 ## Step 6a: Approve settlement
 

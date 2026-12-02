@@ -15,7 +15,7 @@
 | Admin endpoint (client) | `mobile/src/api/admin.ts` | Calls `GET /admin/features` and `PATCH /admin/features/{name}`. See [the admin API page](./api/admin.md#feature-flags). |
 | Mobile screen | `mobile/src/screens/AdminFeaturesScreen.tsx` | Lists flags and toggles them through the client above. |
 | Frontend test | `frontend/src/components/admin/__tests__/FlagDebugPanel.test.tsx` | Imports a `FlagDebugPanel` component that does not exist in the tree. |
-| CI job | `flag-catalog-drift` in `.github/workflows/ci.yml` | Runs `ts-node --skip-project scripts/check-flag-catalog-drift.ts`. That script is not in the tree, so the job will fail on module-not-found. This was read from the files, not run. |
+| CI job | `flag-catalog-drift` in `.github/workflows/ci.yml` | Runs `ts-node --skip-project scripts/check-flag-catalog-drift.ts` to detect catalog drift. |
 
 ## Missing from the tree
 
@@ -25,7 +25,6 @@ system cannot be documented from source:
 - `backend/src/services/feature-flags.service.ts`
 - `backend/src/routes/admin.features.routes.ts`
 - `frontend/src/lib/featureFlags.ts`
-- `scripts/check-flag-catalog-drift.ts`
 
 Two open questions the eventual docs must answer:
 

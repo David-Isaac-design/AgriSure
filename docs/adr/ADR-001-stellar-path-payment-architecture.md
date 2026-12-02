@@ -35,8 +35,8 @@ of the API.
    non-production environments without every caller needing to know a real
    issuer address.
 3. **Wrap the Horizon call in both a retry and a circuit breaker**
-   (`retryAsync` from `lib/retry.ts`, `CircuitBreaker` from
-   `lib/circuitBreaker.ts`, named `horizon-path-payment`):
+   (`retryAsync` from `backend/src/lib/retry.ts`, `CircuitBreaker` from
+   `backend/src/lib/circuitBreaker.ts`, named `horizon-path-payment`):
    - `retryAsync` absorbs transient failures (network blips, Horizon 5xx)
      with backoff, so a single flaky request doesn't surface as an error to
      the client.
@@ -68,7 +68,7 @@ of the API.
   execution. The backend does not (and cannot, without holding funds)
   guarantee the quoted rate.
 - **Negative:** The circuit breaker is process-local (an in-memory
-  `Map`-backed registry in `lib/circuitBreaker.ts`), so in a multi-instance
+  `Map`-backed registry in `backend/src/lib/circuitBreaker.ts`), so in a multi-instance
   deployment each instance trips independently - a coordinated view of
   Horizon health across instances would need a shared store, which we
   don't have today.

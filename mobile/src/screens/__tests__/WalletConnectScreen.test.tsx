@@ -8,7 +8,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const keys: Record<string, string> = {
-        'wallet.appName': 'EziAgric',
+        'wallet.appName': 'AgriSure',
         'wallet.tagline': 'Trust as a Service for Agricultural Trade',
         'wallet.connect': 'Connect Wallet',
         'wallet.disconnect': 'Disconnect',
@@ -32,7 +32,7 @@ describe('WalletConnectScreen', () => {
 
   it('renders app name and tagline', () => {
     const { getByText } = render(<WalletConnectScreen {...defaultProps} />);
-    expect(getByText('EziAgric')).toBeTruthy();
+    expect(getByText('AgriSure')).toBeTruthy();
     expect(getByText('Trust as a Service for Agricultural Trade')).toBeTruthy();
   });
 

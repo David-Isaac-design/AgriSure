@@ -1,6 +1,6 @@
 # System Context (C4 Level 1)
 
-EziAgric ("Amana") is an escrow service for agricultural trades: buyer funds
+AgriSure ("Amana") is an escrow service for agricultural trades: buyer funds
 are locked in a Soroban smart contract until delivery is confirmed, a dispute
 is settled, or the trade is cancelled/expired.
 
@@ -11,7 +11,7 @@ flowchart TB
     mediator["👤 Mediator<br/><i>Reviews evidence and resolves disputes (single or quorum)</i>"]
     admin["👤 Platform Admin<br/><i>Fees, registries, pause, timelocked clawback/upgrade</i>"]
 
-    amana(["🌾 EziAgric / Amana<br/>Escrow platform: web, mobile, API and Soroban contract"])
+    amana(["🌾 AgriSure / Amana<br/>Escrow platform: web, mobile, API and Soroban contract"])
 
     stellar[("Stellar Network<br/>Soroban RPC + Horizon")]
     wallet["Freighter / Albedo<br/><i>Wallet signing</i>"]

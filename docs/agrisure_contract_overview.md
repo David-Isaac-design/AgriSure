@@ -1,4 +1,4 @@
-﻿# EziAgric Contract Architecture Overview
+﻿# AgriSure Contract Architecture Overview
 
 Technical design document outlining agriculture supply chain escrow state rules.
 
@@ -86,7 +86,7 @@ The seller receives 7,920 for the 80 delivered bags (8,000 − 80 fee) plus
 1,000 for the buyer's half of the missing 20 bags. The fee is 80, not the 100
 a full release would charge.
 
-Edge cases, all covered by `src/tests/partial_delivery_tests.rs`:
+Edge cases, all covered by `contracts/amana_escrow/src/tests/partial_delivery_tests.rs`:
 
 | `delivered_bps` | delivered | fee | buyer_refund | seller_amount |
 |---|---|---|---|---|

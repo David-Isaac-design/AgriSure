@@ -12,7 +12,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 
-export const ONBOARDING_COMPLETED_KEY = '@eziagric/onboarding_completed';
+export const ONBOARDING_COMPLETED_KEY = '@agrisure/onboarding_completed';
 
 const { width } = Dimensions.get('window');
 
@@ -27,8 +27,8 @@ const STEPS: OnboardingStep[] = [
   {
     key: 'welcome',
     illustration: '🌾',
-    heading: 'What is EziAgric',
-    body: 'EziAgric connects farmers and buyers directly. Trade produce, track prices, and grow your business with confidence.',
+    heading: 'What is AgriSure',
+    body: 'AgriSure connects farmers and buyers directly. Trade produce, track prices, and grow your business with confidence.',
   },
   {
     key: 'wallet',

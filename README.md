@@ -1,10 +1,10 @@
-# 🌾 EziAgric: Trust as a Service for Agricultural Products
+# 🌾 AgriSure: Trust as a Service for Agricultural Products
 
 ![Stellar](https://img.shields.io/badge/Network-Stellar-black?style=for-the-badge&logo=stellar)
 ![Soroban](<https://img.shields.io/badge/Contracts-Soroban%20(Rust)-orange?style=for-the-badge>)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-**EziAgric** is a decentralized escrow protocol designed to secure agricultural trade across different regions. By leveraging **Soroban Smart Contracts**, Amana eliminates the "Trust Gap" between buyers and sellers, ensuring fair trade even when parties are hundreds of miles apart.
+**AgriSure** is a decentralized escrow protocol designed to secure agricultural trade across different regions. By leveraging **Soroban Smart Contracts**, Amana eliminates the "Trust Gap" between buyers and sellers, ensuring fair trade even when parties are hundreds of miles apart.
 
 This is the main repository containing the smart contracts and orchestration logic. Backend, frontend, and mobile applications are maintained in this monorepo for simpler development and unified deployment.
 
@@ -35,6 +35,7 @@ To provide a programmable safety net for regional commodity trading. Amana ensur
 ## 🛠 Features
 
 - **Smart Escrow:** Secure funds holding using cNGN/stablecoins on the Stellar network.
+- **Token minimums:** Admins can set a minimum trade size per escrow token to prevent dust trades; new tokens default to one smallest unit.
 - **Dynamic Loss Sharing:** Negotiable risk-sharing ratios (e.g., 50/50, 70/30) hardcoded into every trade to handle transit accidents or theft.
 - **Proof-of-Delivery (PoD):** An optional video-based verification protocol involving the buyer and the driver to confirm the state of goods. Video evidence can be submitted and stored on IPFS for dispute resolution.
 - **Volatility Protection:** Utilizes Stellar Path Payments to allow users to pay in local currency (NGN) while locking value in cNGN.
@@ -348,7 +349,7 @@ Key architectural decisions are documented as ADRs in [`docs/adr/`](./docs/adr).
 
 ## 🤝 Contributing
 
-EziAgric is an open-source project aimed at improving food security and trade efficiency. We welcome developers, designers, and agricultural experts!
+AgriSure is an open-source project aimed at improving food security and trade efficiency. We welcome developers, designers, and agricultural experts!
 
 See [CHANGELOG.md](./CHANGELOG.md) for a detailed list of changes between releases.
 
@@ -386,7 +387,7 @@ Distributed under the MIT License. See `LICENSE` for more information.
 <!-- handsoff-issue-398 -->
 - #398: [Backend] OpenAPI coverage check for non-admin routes
 <!-- handsoff-issue-416 -->
-- #416: [Frontend] Landing page copy: explain EziAgric flow for farmers and buyers
+- #416: [Frontend] Landing page copy: explain AgriSure flow for farmers and buyers
 
 <!-- handsoff-issue-418 -->
 - #418: [Frontend] Low-bandwidth mode: disable autoplay media and compress images
@@ -440,6 +441,3 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 <!-- handsoff-issue-915 -->
 - #915: [Contracts] Write Rustdoc for dispute.rs public functions
-
-<!-- handsoff-issue-1002 -->
-- #1002: [Contracts] Add per-token minimum trade amount

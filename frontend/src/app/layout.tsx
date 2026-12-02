@@ -31,14 +31,14 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "EziAgric — Secure Agricultural Escrow",
+  title: "AgriSure — Secure Agricultural Escrow",
   description: "Blockchain-powered agricultural trade settlement",
   manifest: "/manifest.json",
   themeColor: "#1a3a1a",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "EziAgric",
+    title: "AgriSure",
   },
   other: {
     "mobile-web-app-capable": "yes",

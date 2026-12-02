@@ -18,7 +18,7 @@ describe('OnboardingScreen', () => {
 
   it('renders the first slide on mount', () => {
     const { getByText } = render(<OnboardingScreen onDone={mockOnDone} />);
-    expect(getByText('Welcome to EziAgric')).toBeTruthy();
+    expect(getByText('Welcome to AgriSure')).toBeTruthy();
   });
 
   it('renders a Skip button', () => {

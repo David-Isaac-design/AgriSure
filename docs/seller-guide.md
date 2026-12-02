@@ -23,7 +23,6 @@ Freighter is the non-custodial wallet used to sign your listings and receive set
 3. Set a strong password to unlock the wallet on this device.
 4. Copy your **public key** (starts with `G...`). This is your seller address.
 
-![Step 1 — Install Freighter and copy your public key](images/seller-guide/01-install-freighter.png)
 
 > ⚠️ If you lose your recovery phrase you lose access to your funds. There is no password reset.
 
@@ -38,7 +37,6 @@ cNGN is the Naira-backed token used for trade escrow and settlement.
 3. Send cNGN to that address from your exchange or a peer. Start with a small test amount first.
 4. Wait for confirmation — your cNGN balance will appear under **Wallet → Balance**.
 
-![Step 2 — Deposit cNGN and confirm your balance](images/seller-guide/02-fund-cngn.png)
 
 > 💡 Keep a small buffer of cNGN for network fees. Confirm the deposit address matches the one shown in the app before sending.
 
@@ -57,7 +55,6 @@ cNGN is the Naira-backed token used for trade escrow and settlement.
 4. Review the summary and confirm. Sign the transaction in Freighter when prompted.
 5. Your listing now appears under **My Listings** with status **Active**.
 
-![Step 3 — Create a listing form and confirmation](images/seller-guide/03-create-listing.png)
 
 ---
 
@@ -69,7 +66,6 @@ When a buyer is interested, you receive a trade request in **Trades → Incoming
 2. Accept to move the trade to **Escrow Funded** (the buyer's cNGN is locked in escrow), or decline with a short reason.
 3. Once accepted, coordinate delivery details with the buyer through the in-app messages.
 
-![Step 4 — Review and accept an incoming trade request](images/seller-guide/04-trade-request.png)
 
 > 🔒 Funds stay in escrow until you submit Proof of Delivery. Do not ship before the trade shows **Escrow Funded**.
 
@@ -87,7 +83,6 @@ After delivering the goods, submit a PoD video to release escrow.
 3. Upload the video and add a short note describing the delivery.
 4. Confirm and sign in Freighter. The trade moves to **PoD Submitted** for review.
 
-![Step 5 — Record and upload the PoD video](images/seller-guide/05-pod-video.png)
 
 > 📹 Keep the original video until settlement completes. Blurry or unrelated footage may be rejected and delay payment.
 
@@ -102,7 +97,6 @@ Once the PoD is verified, escrow releases to your wallet.
 3. Check **Wallet → Balance** and your transaction history to confirm the credit.
 4. Withdraw or hold your cNGN as needed.
 
-![Step 6 — Settlement credited to your wallet](images/seller-guide/06-settlement.png)
 
 > ✅ Settlement is final once the trade shows **Settled**. If funds do not arrive, open a support ticket with the trade ID.
 
@@ -124,11 +118,6 @@ Once the PoD is verified, escrow releases to your wallet.
 ## Hausa translation (placeholder)
 
 > **TODO:** A Hausa translation of this guide is planned for future work.
-> When available, it will live at `docs/seller-guide.ha.md` and be linked from this section.
 > Until then, sellers who prefer Hausa should contact support for assisted onboarding.
 
 ---
-
-## Screenshot assets
-
-Screenshots referenced above live under `docs/images/seller-guide/`. If an image is missing, capture it from the current app build and open a PR to add it — keep filenames matching the references in this guide.

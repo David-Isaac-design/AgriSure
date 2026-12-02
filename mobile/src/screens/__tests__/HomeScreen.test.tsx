@@ -8,7 +8,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const keys: Record<string, string> = {
-        'home.welcome': 'Welcome to EziAgric',
+        'home.welcome': 'Welcome to AgriSure',
         'home.subtitle': 'Secure agricultural trade on the blockchain',
         'home.createTrade': 'Create Trade',
         'home.myTrades': 'My Trades',
@@ -37,7 +37,7 @@ describe('HomeScreen', () => {
 
   it('renders welcome message with translated string', () => {
     const { getByText } = render(<HomeScreen />);
-    expect(getByText('Welcome to EziAgric')).toBeTruthy();
+    expect(getByText('Welcome to AgriSure')).toBeTruthy();
   });
 
   it('renders subtitle with translated string', () => {

@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Please read [CONTRIBUTING.md](https://github.com/EziAgric/EziAgric/blob/main/CONTRIBUTING.md) first.
+        Thanks for reporting a bug. Please read [CONTRIBUTING.md](https://github.com/David-Isaac-design/AgriSure/blob/main/CONTRIBUTING.md) first.
         Wave issues must state an **area**, a **complexity** level and **acceptance criteria**.
 
   - type: dropdown

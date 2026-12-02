@@ -15,6 +15,17 @@ This crate contains the Soroban escrow contract used by Amana.
 
 Backend preview/CLI validation mirrors the same lower bound before submitting a transaction.
 
+## Per-token minimum trade amounts
+
+The admin can configure a minimum with `set_min_trade_amount(asset, amount)`.
+`create_trade` applies the minimum for the settlement token before creating an
+escrow record. An unset token minimum defaults to one smallest token unit, and
+the configured value must be positive and no larger than the global maximum
+trade amount. Lowering the global maximum below the settlement token's minimum
+is rejected so configuration cannot make every new trade invalid.
+
+Read the current value with `get_min_trade_amount(asset)`.
+
 ## Test setup
 
 Contract unit and integration tests share a single **admin signer fixture** in

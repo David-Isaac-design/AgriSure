@@ -193,4 +193,4 @@ linked to its own `tradeId`.
 The machine-readable definitions for these endpoints live in
 `backend/src/docs/openapi.yaml` under the `Drivers` and `Vehicles` tags.  Run
 `npm run spec:package` from the `backend/` directory to generate the
-distributable `dist/openapi.json`.
+distributable OpenAPI JSON under the ignored `dist/` directory.

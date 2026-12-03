@@ -3,6 +3,10 @@ node_modules/
 # Any package `dist/` (includes backend TypeScript output)
 dist/
 coverage/
+!contracts/coverage/
+contracts/coverage/*
+!contracts/coverage/baseline.json
+!contracts/coverage/exclusions.txt
 .env
 .env.staging
 .env.production

@@ -32,7 +32,7 @@ module "vpc" {
   source = "../../modules/vpc"
 
   project_name         = "amana"
-  environment           = "dev"
+  environment          = "dev"
   region               = var.region
   vpc_cidr             = "10.0.0.0/16"
   public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
@@ -44,65 +44,65 @@ module "vpc" {
 module "rds" {
   source = "../../modules/rds"
 
-  project_name          = "amana"
-  environment            = "dev"
-  vpc_id                = module.vpc.vpc_id
-  subnet_ids            = module.vpc.private_subnet_ids
-  allowed_cidr_blocks   = [module.vpc.vpc_cidr]
-  engine                = "aurora-postgresql"
-  engine_version        = "15.4"
-  instance_class        = "db.t3.medium"
-  database_name         = "amana_dev"
-  master_username       = var.db_master_username
-  master_password       = var.db_master_password
-  port                  = 5432
-  replica_count         = 1
+  project_name            = "amana"
+  environment             = "dev"
+  vpc_id                  = module.vpc.vpc_id
+  subnet_ids              = module.vpc.private_subnet_ids
+  allowed_cidr_blocks     = [module.vpc.vpc_cidr]
+  engine                  = "aurora-postgresql"
+  engine_version          = "15.4"
+  instance_class          = "db.t3.medium"
+  database_name           = "amana_dev"
+  master_username         = var.db_master_username
+  master_password         = var.db_master_password
+  port                    = 5432
+  replica_count           = 1
   backup_retention_period = 7
   preferred_backup_window = "03:00-04:00"
-  skip_final_snapshot   = true
-  deletion_protection   = false
+  skip_final_snapshot     = true
+  deletion_protection     = false
 }
 
 module "redis" {
   source = "../../modules/redis"
 
-  project_name              = "amana"
+  project_name               = "amana"
   environment                = "dev"
-  vpc_id                    = module.vpc.vpc_id
-  subnet_ids                = module.vpc.private_subnet_ids
-  allowed_cidr_blocks       = [module.vpc.vpc_cidr]
-  engine                    = "redis"
-  engine_version            = "7.0"
-  node_type                 = "cache.t3.medium"
-  port                      = 6379
-  replica_count             = 2
-  parameter_group_name      = "default.redis7"
+  vpc_id                     = module.vpc.vpc_id
+  subnet_ids                 = module.vpc.private_subnet_ids
+  allowed_cidr_blocks        = [module.vpc.vpc_cidr]
+  engine                     = "redis"
+  engine_version             = "7.0"
+  node_type                  = "cache.t3.medium"
+  port                       = 6379
+  replica_count              = 2
+  parameter_group_name       = "default.redis7"
   automatic_failover_enabled = true
-  multi_az_enabled          = true
+  multi_az_enabled           = true
   at_rest_encryption_enabled = true
   transit_encryption_enabled = true
-  auth_token                = var.redis_auth_token
-  snapshot_retention_limit  = 5
-  snapshot_window           = "02:00-03:00"
+  auth_token                 = var.redis_auth_token
+  snapshot_retention_limit   = 5
+  snapshot_window            = "02:00-03:00"
 }
 
 module "eks" {
   source = "../../modules/eks"
 
-  project_name             = "amana"
-  environment              = "dev"
-  region                   = var.region
-  vpc_id                   = module.vpc.vpc_id
-  subnet_ids               = module.vpc.private_subnet_ids
-  kubernetes_version       = "1.29"
-  instance_types           = ["t3.medium"]
-  desired_size             = 2
-  max_size                 = 4
-  min_size                 = 1
-  node_labels              = {}
-  endpoint_private_access  = true
-  endpoint_public_access   = false
-  public_access_cidrs      = []
+  project_name              = "amana"
+  environment               = "dev"
+  region                    = var.region
+  vpc_id                    = module.vpc.vpc_id
+  subnet_ids                = module.vpc.private_subnet_ids
+  kubernetes_version        = "1.29"
+  instance_types            = ["t3.medium"]
+  desired_size              = 2
+  max_size                  = 4
+  min_size                  = 1
+  node_labels               = {}
+  endpoint_private_access   = true
+  endpoint_public_access    = false
+  public_access_cidrs       = []
   enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
 }
 

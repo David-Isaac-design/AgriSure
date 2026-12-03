@@ -651,6 +651,7 @@ jobs:
       - name: Create AVD (if not cached)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
+          sdkmanager "system-images;android-34;google_apis;x86_64"
           echo "no" | avdmanager create avd \
             --force \
             --name Pixel_6_API_34 \
@@ -716,7 +717,10 @@ jobs:
 
       - name: Install Stellar CLI
         if: needs.changes.outputs.contracts == 'true'
-        run: cargo install --locked stellar-cli --version 28.1.0
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+          cargo install --locked stellar-cli --version 28.1.0
 
       - name: Cache cargo-audit binary
         if: needs.changes.outputs.contracts == 'true'

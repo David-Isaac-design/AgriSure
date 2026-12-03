@@ -57,7 +57,10 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install Stellar CLI
-        run: cargo install --locked stellar-cli --version "$STELLAR_CLI_VERSION"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+          cargo install --locked stellar-cli --version 28.1.0
 
       - name: Cache cargo
         uses: actions/cache@v6
@@ -181,7 +184,10 @@ jobs:
 
       - name: Install stellar-cli
         if: steps.cache-stellar.outputs.cache-hit != 'true'
-        run: cargo install --locked stellar-cli --version "$STELLAR_CLI_VERSION"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+          cargo install --locked stellar-cli --version 28.1.0
 
       - name: Regenerate ABI and diff against snapshot
         run: |
@@ -245,7 +251,10 @@ jobs:
           targets: wasm32v1-none
 
       - name: Install Stellar CLI
-        run: cargo install --locked stellar-cli --version "$STELLAR_CLI_VERSION"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+          cargo install --locked stellar-cli --version 28.1.0
 
       - name: Cache cargo registry
         uses: actions/cache@v4

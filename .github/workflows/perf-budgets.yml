@@ -119,7 +119,7 @@ jobs:
 
       - name: Install backend deps
         working-directory: backend
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prod=false
 
       - name: Build backend
         working-directory: backend

@@ -1,0 +1,11 @@
+# Test-only code does not represent deployed contract behavior.
+tests/
+src/tests/
+# Test fixtures are linked only by native test builds.
+src/test_fixture.rs
+# Generated event declarations are validated by the event schema drift gate.
+src/generated/
+# Third-party and Rust standard-library sources are outside this crate.
+.cargo/registry/
+.cargo/git/
+/rustc/

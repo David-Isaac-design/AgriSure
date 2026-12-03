@@ -55,7 +55,7 @@ resource "aws_subnet" "private" {
 }
 
 resource "aws_eip" "nat" {
-  count = var.nat_gateway_count
+  count  = var.nat_gateway_count
   domain = "vpc"
 
   tags = {

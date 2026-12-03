@@ -30,6 +30,11 @@ Gate** job in `.github/workflows/ci.yml` on every contracts-path PR:
 4. If it is intentional, requires `CURRENT_SCHEMA_VERSION` to be bumped in the
    same PR.
 
+When the base commit has no SDK snapshots at all, adding the first snapshot
+baseline is exempt from steps 3–4. The golden XDR and schema-version assertions
+still run, and changes to the golden tests still require the marker and version
+bump. Once a baseline exists, every snapshot change is subject to the gate.
+
 Step 3 is the point of the whole thing. A golden test that fails is not a
 problem to be made green; it is the check working. Regenerating the value is
 sometimes right, but it must be a decision someone made on purpose and can be

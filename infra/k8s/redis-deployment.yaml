@@ -15,9 +15,22 @@ spec:
       labels:
         app: redis
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: redis
           image: redis:7-alpine
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           command:
             - redis-server
             - --requirepass
@@ -25,12 +38,15 @@ spec:
           ports:
             - containerPort: 6379
               name: redis
-          environment:
+          env:
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: amana-secrets
                   key: REDIS_PASSWORD
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
           resources:
             requests:
               cpu: 50m
@@ -56,3 +72,6 @@ spec:
                 - ping
             initialDelaySeconds: 10
             periodSeconds: 10
+      volumes:
+        - name: redis-data
+          emptyDir: {}

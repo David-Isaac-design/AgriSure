@@ -91,7 +91,9 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Audit gate (contracts)
-        run: node scripts/check-audit-waivers.mjs cargo contracts contracts
+        run: |
+          bash scripts/check-contract-audit-scope.sh
+          node scripts/check-audit-waivers.mjs cargo contracts contracts
 
   weekly-report:
     name: Weekly full scan report

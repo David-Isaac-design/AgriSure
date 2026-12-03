@@ -31,7 +31,7 @@ regexes = [
   '''invalid-non-admin-token''',
   '''drill-jwt-secret-minimum-32-characters-xxx''',
   '''postgres(?:ql)?://postgres:(password|postgres|test|preview-password|staging-password)@(localhost|127\.0\.0\.1|postgres-test)([:/]|$)''',
-  '''postgresql://test:test@localhost:5432/test''',
+  '''postgresql://test:test@localhost:5432$''',
 ]
 regexTarget = "match"
 

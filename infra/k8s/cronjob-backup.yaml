@@ -22,9 +22,38 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: scratch
+              emptyDir: {}
           containers:
             - name: db-backup
               image: ghcr.io/kingfrankhood/amana/db-backup:latest
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: GNUPGHOME
+                  value: /tmp/gnupg
+                - name: GPG_PUBLIC_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-backup-secret
+                      key: GPG_PUBLIC_KEY
               command: ["/scripts/db-backup.sh", "--type=daily"]
               envFrom:
                 - secretRef:
@@ -55,9 +84,38 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: scratch
+              emptyDir: {}
           containers:
             - name: db-backup
               image: ghcr.io/kingfrankhood/amana/db-backup:latest
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: GNUPGHOME
+                  value: /tmp/gnupg
+                - name: GPG_PUBLIC_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-backup-secret
+                      key: GPG_PUBLIC_KEY
               command: ["/scripts/db-backup.sh", "--type=weekly"]
               envFrom:
                 - secretRef:
@@ -88,9 +146,38 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+            - name: scratch
+              emptyDir: {}
           containers:
             - name: db-backup
               image: ghcr.io/kingfrankhood/amana/db-backup:latest
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: GNUPGHOME
+                  value: /tmp/gnupg
+                - name: GPG_PUBLIC_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: db-backup-secret
+                      key: GPG_PUBLIC_KEY
               command: ["/scripts/db-backup.sh", "--type=monthly"]
               envFrom:
                 - secretRef:
@@ -113,3 +200,7 @@ spec:
 #   --from-literal=AWS_ACCESS_KEY_ID=... \
 #   --from-literal=AWS_SECRET_ACCESS_KEY=... \
 #   --from-literal=AWS_DEFAULT_REGION=us-east-1
+
+# GPG_PUBLIC_KEY must contain the ASCII-armored public encryption key matching
+# GPG_RECIPIENT. The job imports it into its ephemeral, writable keyring.
+# Keep the decryption private key outside the cluster.

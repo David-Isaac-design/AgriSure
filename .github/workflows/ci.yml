@@ -717,10 +717,7 @@ jobs:
 
       - name: Install Stellar CLI
         if: needs.changes.outputs.contracts == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev pkg-config
-          cargo install --locked stellar-cli --version 28.1.0
+        run: bash ../../scripts/install-stellar-cli.sh
 
       - name: Cache cargo-audit binary
         if: needs.changes.outputs.contracts == 'true'
@@ -735,8 +732,9 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Security audit (cargo)
-        working-directory: contracts
-        run: cargo audit
+        run: |
+          bash ../../scripts/check-contract-audit-scope.sh
+          node ../../scripts/check-audit-waivers.mjs cargo contracts contracts
 
       - name: Deployment safety checks
         if: needs.changes.outputs.contracts == 'true'

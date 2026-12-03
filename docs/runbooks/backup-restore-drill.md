@@ -20,6 +20,14 @@
 
 ## Procedure
 
+The Kubernetes backup jobs run as UID/GID 10001 with a read-only root filesystem.
+Before applying `infra/k8s/cronjob-backup.yaml`, add the ASCII-armored encryption
+public key as `GPG_PUBLIC_KEY` in `db-backup-secret`, alongside the existing
+`GPG_RECIPIENT` and database/S3 settings. The backup script imports that public
+key into the writable `/tmp/gnupg` keyring on each run. Keep the decryption
+private key in the restore environment only. The backup image must include the
+current `scripts/db-backup.sh` and allow UID 10001 to execute its tools.
+
 ### 1. Freshness gate (weekly, automated)
 
 Workflow: `.github/workflows/backup-drill.yml` → job `freshness`

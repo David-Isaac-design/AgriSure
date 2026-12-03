@@ -99,7 +99,15 @@ if grep -qE '^contracts/amana_escrow/tests/storage_golden_tests\.rs$' <<<"$chang
   golden_changed=true
 fi
 if grep -qE '^contracts/amana_escrow/test_snapshots/' <<<"$changed_files"; then
-  snapshot_changed=true
+  # Establishing the first SDK snapshot baseline does not change serialized
+  # storage. Golden XDR tests above still enforce the existing schema. Once a
+  # baseline exists, any snapshot addition, modification or deletion is gated.
+  baseline_snapshots="$(git -C "$repo_root" ls-tree -r --name-only "$merge_base" -- contracts/amana_escrow/test_snapshots/)"
+  if [[ -n "$baseline_snapshots" ]]; then
+    snapshot_changed=true
+  else
+    note "first SDK snapshot baseline; existing golden storage assertions passed"
+  fi
 fi
 
 # A schema bump is a change to the CURRENT_SCHEMA_VERSION line specifically,

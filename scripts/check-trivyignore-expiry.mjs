@@ -23,6 +23,15 @@ try {
 
 const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
 const problems = [];
+// This scoped file uses JSON, a YAML subset, so validation needs no install.
+const scoped = JSON.parse(readFileSync(resolve(REPO_ROOT, '.trivyignore-postgres.yaml'), 'utf8'));
+for (const entry of scoped.vulnerabilities ?? []) {
+  const expiry = new Date(`${entry.expired_at}T00:00:00Z`);
+  if (!entry.id || !entry.paths?.length || !entry.statement ||
+      Number.isNaN(expiry.getTime()) || expiry < today) {
+    problems.push(`Invalid or expired scoped PostgreSQL exception: ${entry.id}`);
+  }
+}
 let pendingExpiry = null; // { date: Date, raw: string, line: number }
 
 lines.forEach((line, i) => {

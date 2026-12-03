@@ -70,6 +70,14 @@ echo "[backup] Recording integrity manifest"
 } > "$MANIFEST_FILE"
 
 echo "[backup] Encrypting with GPG (recipient: $GPG_RECIPIENT)"
+if [[ -n "${GPG_PUBLIC_KEY:-}" ]]; then
+  # Kubernetes jobs run with a read-only root filesystem and an ephemeral
+  # keyring. Only the public encryption key is needed to create a backup.
+  export GNUPGHOME="${GNUPGHOME:-$TMPDIR/gnupg}"
+  mkdir -p "$GNUPGHOME"
+  chmod 700 "$GNUPGHOME"
+  printf '%s\n' "$GPG_PUBLIC_KEY" | gpg --batch --import
+fi
 gpg --batch --yes --trust-model always \
     --recipient "$GPG_RECIPIENT" \
     --output "$ENCRYPTED_FILE" \

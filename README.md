@@ -116,8 +116,9 @@ The backend writes `backend/src/docs/openapi.json` from the YAML spec in non-pro
 
 ### Contracts setup
 
-1. `cd contracts/amana_escrow`
-2. `cargo build`
+1. Install Stellar CLI 28 or newer and the `wasm32v1-none` Rust target.
+2. `cd contracts/amana_escrow`
+3. `stellar contract build --release --features wasm`
 
 ## 🧭 Architecture
 
@@ -286,7 +287,7 @@ Amana includes comprehensive distributed tracing with OpenTelemetry for end-to-e
 ### Quick Start
 
 1. Configure tracing environment variables (see `backend/.env.tracing.example`)
-2. Start Jaeger for trace visualization: `docker run -p 16686:16686 jaegertracing/all-in-one`
+2. Start Jaeger for trace visualization and OTLP ingestion: `docker run -p 16686:16686 -p 4318:4318 jaegertracing/all-in-one`
 3. View traces at `http://localhost:16686`
 4. Check metrics at `http://localhost:9464/metrics`
 

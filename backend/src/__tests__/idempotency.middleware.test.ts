@@ -174,8 +174,8 @@ describe("idempotencyMiddleware", () => {
       return null as any;
     });
 
-    redisMock.set.mockImplementation(async (key: string, value: string, mode: string) => {
-      if (key === "idempotency:lock:POST:/trades:idem-1" && mode === "NX") {
+    redisMock.set.mockImplementation(async (key: string, value: string, ...options: unknown[]) => {
+      if (key === "idempotency:lock:POST:/trades:idem-1" && options.includes("NX")) {
         if (lockHeld) return null as any;
         lockHeld = true;
         return "OK" as any;
@@ -237,8 +237,8 @@ describe("idempotencyMiddleware", () => {
       return null as any;
     });
 
-    redisMock.set.mockImplementation(async (key: string, value: string, mode: string) => {
-      if (key === "idempotency:lock:POST:/trades:idem-1" && mode === "NX") {
+    redisMock.set.mockImplementation(async (key: string, value: string, ...options: unknown[]) => {
+      if (key === "idempotency:lock:POST:/trades:idem-1" && options.includes("NX")) {
         if (lockHeld) return null as any;
         lockHeld = true;
         return "OK" as any;

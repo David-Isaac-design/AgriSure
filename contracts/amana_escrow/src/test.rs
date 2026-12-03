@@ -2166,7 +2166,6 @@ fn test_cancel_trade_rejects_after_cancelled() {
     // Buyer can no longer cancel - already Cancelled
     client.cancel_trade(&trade_id, &buyer);
 }
-}
 
 // ---------------------------------------------------------------------------
 // Phase 2 — Integration Tests
@@ -4792,6 +4791,7 @@ mod fee_and_evidence_tests {
 use super::*;
 use soroban_sdk::testutils::{Address as _, Ledger as _};
 use soroban_sdk::{Address, Env, String, token};
+const BPS_DIVISOR: i128 = 10_000;
 
 // =======================================================================
 // Issue #221: Fee calculations and rounding edge cases
@@ -5582,4 +5582,5 @@ fn test_dispute_resolution_zero_seller_net_skip() {
     {
         assert_eq!(0 + 0 + 10_000, 10_000, "conservation invariant");
     }
+}
 }

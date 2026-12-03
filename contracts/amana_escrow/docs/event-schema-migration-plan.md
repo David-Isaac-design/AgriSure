@@ -48,7 +48,7 @@ backward compatibility for existing listeners is unacceptable.
 
 | Constant | Current value | When to bump |
 |---|---|---|
-| `CURRENT_SCHEMA_VERSION` | 1 | New persistent storage key or struct layout change |
+| `CURRENT_SCHEMA_VERSION` | 3 | New persistent storage key or struct layout change |
 | `EVENT_SCHEMA_VERSION` | 1 | New field added to any event struct that carries it |
 
 **Rule:** Never remove or reorder existing fields on a bump. Only append. Old listeners

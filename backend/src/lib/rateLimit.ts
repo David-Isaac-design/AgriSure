@@ -53,21 +53,16 @@ function createRateLimiter(preset: RateLimitPreset, keyGenerator: KeyGenerator) 
     legacyHeaders: false,
     message: preset.message,
     keyGenerator,
-    handler: (
-      req: Request,
-      res: Response,
-      _next: NextFunction,
-      options: { message?: string | unknown; windowMs?: number; max?: number },
-    ) => {
-      const retryAfterSeconds = Math.ceil((options.windowMs ?? preset.windowMs) / 1000);
+    handler: (req, res) => {
+      const retryAfterSeconds = Math.ceil(preset.windowMs / 1000);
 
       res.status(429).json({
         code: ErrorCode.RATE_LIMIT_EXCEEDED,
-        message: typeof options.message === 'string' ? options.message : preset.message,
+        message: preset.message,
         details: {
           retryAfterSeconds,
-          limit: options.max ?? preset.max,
-          windowMs: options.windowMs ?? preset.windowMs,
+          limit: preset.max,
+          windowMs: preset.windowMs,
         },
         timestamp: new Date().toISOString(),
         path: req.path,

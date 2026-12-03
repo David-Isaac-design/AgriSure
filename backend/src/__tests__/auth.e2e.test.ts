@@ -420,7 +420,7 @@ describe("POST /auth/logout", () => {
       .get("/protected")
       .set("Authorization", `Bearer ${token}`);
     expect(afterLogout.status).toBe(401);
-    expect(afterLogout.body.error).toMatch(/revoked/i);
+    expect(afterLogout.body.message).toMatch(/revoked/i);
   });
 
   it("rejects logout with no Authorization header (401)", async () => {

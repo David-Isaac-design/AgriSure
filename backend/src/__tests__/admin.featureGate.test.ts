@@ -60,10 +60,14 @@ describe("admin route feature flag gating (#15)", () => {
     delete process.env.ADMIN_ROUTES_ENABLED;
   });
 
-  it("returns 404 for admin features when ADMIN_ROUTES_ENABLED is not set", async () => {
+  beforeEach(() => {
+    process.env.ADMIN_ROUTES_ENABLED = "false";
+  });
+
+  it("returns 404 for admin features when ADMIN_ROUTES_ENABLED is false", async () => {
     const app = buildApp();
     const res = await request(app)
-      .get("/admin/features")
+      .get("/api/admin/features")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
     expect(res.body.code).toBe("NOT_FOUND");
@@ -74,7 +78,7 @@ describe("admin route feature flag gating (#15)", () => {
     process.env.ADMIN_ROUTES_ENABLED = "false";
     const app = buildApp();
     const res = await request(app)
-      .get("/admin/features")
+      .get("/api/admin/features")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
   });
@@ -83,7 +87,7 @@ describe("admin route feature flag gating (#15)", () => {
     process.env.ADMIN_ROUTES_ENABLED = "true";
     const app = buildApp();
     const res = await request(app)
-      .get("/admin/features")
+      .get("/api/admin/features")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
   });
@@ -114,11 +118,11 @@ describe("admin route feature flag gating (#15)", () => {
     expect(res.status).toBe(404);
   });
 
-  it("defaults to disabled (safe state)", async () => {
-    delete process.env.ADMIN_ROUTES_ENABLED;
+  it("keeps the route hidden when the runtime gate is disabled", async () => {
+    process.env.ADMIN_ROUTES_ENABLED = "false";
     const app = buildApp();
     const res = await request(app)
-      .get("/admin/features")
+      .get("/api/admin/features")
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
   });

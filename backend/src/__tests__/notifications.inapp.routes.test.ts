@@ -121,6 +121,7 @@ describe("Notifications Route", () => {
         type: "trade_update",
         isRead: false,
         metadata: { tradeId: "123" },
+        deepLink: "/trades/123",
         createdAt: "2025-01-02T00:00:00.000Z",
       });
       expect(res.body.pagination).toEqual({

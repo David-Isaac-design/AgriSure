@@ -15,6 +15,7 @@ describe("IPFSService", () => {
     beforeEach(() => {
         __setPinataClientForTests(mockPinataClient);
         __setRetrySleepForTests(sleepMock);
+        jest.spyOn(Math, "random").mockReturnValue(1);
         service = new IPFSService();
         jest.clearAllMocks();
     });
@@ -25,6 +26,7 @@ describe("IPFSService", () => {
         delete process.env.IPFS_UPLOAD_TIMEOUT_MS;
         delete process.env.IPFS_PINATA_CIRCUIT_FAILURE_THRESHOLD;
         delete process.env.IPFS_PINATA_CIRCUIT_COOLDOWN_MS;
+        jest.restoreAllMocks();
     });
 
     describe("uploadFile", () => {
@@ -47,7 +49,7 @@ describe("IPFSService", () => {
                 service.uploadFile(Buffer.from("data"), "photo.jpg")
             ).resolves.toBe("bafybeiretry");
             expect(mockPinFileToIPFS).toHaveBeenCalledTimes(2);
-            expect(sleepMock).toHaveBeenCalledWith(1000);
+            expect(sleepMock).toHaveBeenCalledWith(200);
         });
 
         it("retries 429 errors and eventually succeeds", async () => {
@@ -60,8 +62,8 @@ describe("IPFSService", () => {
                 service.uploadFile(Buffer.from("data"), "photo.jpg")
             ).resolves.toBe("bafybeiratelimit");
             expect(mockPinFileToIPFS).toHaveBeenCalledTimes(3);
-            expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-            expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
+            expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+            expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
         });
 
         it("throws ServiceUnavailableError when Pinata returns repeated 500s", async () => {
@@ -143,6 +145,7 @@ describe("IPFSService", () => {
         it("opens upload circuit after threshold failures", async () => {
             process.env.IPFS_PINATA_CIRCUIT_FAILURE_THRESHOLD = "1";
             process.env.IPFS_PINATA_CIRCUIT_COOLDOWN_MS = "60000";
+            service = new IPFSService();
             mockPinFileToIPFS.mockRejectedValue({ response: { status: 503 } });
 
             await expect(

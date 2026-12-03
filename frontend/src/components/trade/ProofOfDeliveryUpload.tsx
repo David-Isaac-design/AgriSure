@@ -107,7 +107,8 @@ export const ProofOfDeliveryUpload: React.FC<ProofOfDeliveryUploadProps> = ({
   uploadUrl = DEFAULT_UPLOAD_URL,
   extraFields,
 }) => {
-  const supported = useMemo(isRecorderSupported, []);
+  const supported = useMemo(() => isRecorderSupported(), []);
+  const fileInputId = React.useId();
 
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +173,12 @@ export const ProofOfDeliveryUpload: React.FC<ProofOfDeliveryUploadProps> = ({
       if (liveVideoRef.current) {
         liveVideoRef.current.srcObject = stream;
         liveVideoRef.current.muted = true;
-        await liveVideoRef.current.play().catch(() => undefined);
+        try {
+          const playback = liveVideoRef.current.play();
+          if (playback) await playback.catch(() => undefined);
+        } catch {
+          // Camera recording should continue when preview playback is unavailable.
+        }
       }
 
       const mimeType = pickMimeType();
@@ -285,18 +291,20 @@ export const ProofOfDeliveryUpload: React.FC<ProofOfDeliveryUploadProps> = ({
       {status === 'preview' && previewUrl && (
         <div>
           <video src={previewUrl} controls playsInline className="proof-of-delivery-preview" />
-          <div className="proof-of-delivery-actions">
-            <button type="button" onClick={retake}>
-              Retake
-            </button>
-            <button
-              type="button"
-              onClick={() => recordedBlob && upload(recordedBlob)}
-              disabled={!recordedBlob}
-            >
-              Upload
-            </button>
-          </div>
+          {supported && (
+            <div className="proof-of-delivery-actions">
+              <button type="button" onClick={retake}>
+                Retake
+              </button>
+              <button
+                type="button"
+                onClick={() => recordedBlob && upload(recordedBlob)}
+                disabled={!recordedBlob}
+              >
+                Upload
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -328,7 +336,8 @@ export const ProofOfDeliveryUpload: React.FC<ProofOfDeliveryUploadProps> = ({
       {!supported && (
         <div>
           <p>In-browser recording is not supported on this device. Please upload a video file.</p>
-          <input type="file" accept="video/*" onChange={handleFileChange} />
+          <label htmlFor={fileInputId}>Upload video</label>
+          <input id={fileInputId} type="file" accept="video/*" onChange={handleFileChange} />
           {status === 'preview' && recordedBlob && (
             <button type="button" onClick={() => upload(recordedBlob)}>
               Upload

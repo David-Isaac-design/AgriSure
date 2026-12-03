@@ -16,9 +16,7 @@ export const attachmentSchema = z.object({
     .min(1, "Attachment CID is required")
     .regex(CID_REGEX, "Attachment CID must be a valid IPFS CID"),
   mimeType: z.enum(ALLOWED_ATTACHMENT_MIME_TYPES, {
-    errorMap: () => ({
-      message: "Attachment must be an image or PDF",
-    }),
+    error: "Attachment must be an image or PDF",
   }),
   name: z.string().max(255, "Attachment name must be 255 characters or fewer").optional(),
   size: z

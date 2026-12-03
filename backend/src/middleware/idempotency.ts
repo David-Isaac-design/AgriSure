@@ -74,7 +74,7 @@ export const idempotencyMiddleware = async (
       return res.status(status).json(body);
     }
 
-    const lock = await redis.set(lockKey, "1", "NX", "EX", IDEMPOTENCY_LOCK_TTL);
+    const lock = await redis.set(lockKey, "1", "EX", IDEMPOTENCY_LOCK_TTL, "NX");
 
     if (lock !== "OK") {
       const replayResponse = await waitForCachedResponse(cacheKey);
@@ -114,8 +114,14 @@ export const idempotencyMiddleware = async (
     const originalJson = res.json.bind(res);
     const originalSend = (res.send as any)?.bind(res);
 
+    let responseCached = false;
     const cacheResponse = (body: any) => {
+      // Express implements res.json() in terms of res.send(). Both wrappers
+      // are intercepted below, so cache only the first successful response
+      // to preserve its original object body instead of the serialized JSON.
+      if (responseCached) return;
       if (res.statusCode >= 200 && res.statusCode < 300) {
+        responseCached = true;
         const responseData = {
           status: res.statusCode,
           body,

@@ -92,7 +92,7 @@ describe("admin request correlation IDs (#21)", () => {
   describe("every admin request receives an ID", () => {
     it("echoes both a correlation ID and a request ID", async () => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ mediatorAddress });
 
@@ -103,11 +103,11 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("generates a fresh request ID per request", async () => {
       const first = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: 100 });
       const second = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: 100 });
 
@@ -116,7 +116,7 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("propagates a caller-supplied correlation ID across the hop", async () => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, "upstream-trace-1")
         .send({ mediatorAddress });
@@ -126,7 +126,7 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("never trusts a caller-supplied request ID", async () => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(REQUEST_ID_HEADER, "forged-request-id")
         .send({ mediatorAddress });
@@ -139,7 +139,7 @@ describe("admin request correlation IDs (#21)", () => {
       ["exceeds the length cap", "a".repeat(129)],
     ])("replaces a correlation ID that %s", async (_label, supplied) => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, supplied)
         .send({ mediatorAddress });
@@ -152,7 +152,7 @@ describe("admin request correlation IDs (#21)", () => {
   describe("IDs reach the service layer", () => {
     it("passes the trace context into buildAddMediatorTx", async () => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, "trace-add")
         .send({ mediatorAddress });
@@ -171,7 +171,7 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("passes the trace context into buildRemoveMediatorTx", async () => {
       const res = await request(app)
-        .delete(`/admin/contract/mediators/${mediatorAddress}`)
+        .delete(`/api/admin/contract/mediators/${mediatorAddress}`)
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, "trace-remove");
 
@@ -187,7 +187,7 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("passes the trace context into buildUpdateFeeBpsTx", async () => {
       const res = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, "trace-fee")
         .send({ feeBps: 250 });
@@ -205,7 +205,7 @@ describe("admin request correlation IDs (#21)", () => {
 
     it("gives the service the same request ID the caller sees", async () => {
       const res = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: 100 });
 
@@ -220,19 +220,19 @@ describe("admin request correlation IDs (#21)", () => {
       contractService.buildAddMediatorTx.mockRejectedValue(new Error("RPC unreachable"));
 
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .set(CORRELATION_ID_HEADER, "trace-error")
         .send({ mediatorAddress });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(502);
       expect(res.body.correlationId).toBe("trace-error");
       expect(res.body.requestId).toBe(res.headers[REQUEST_ID_HEADER]);
     });
 
     it("still returns the IDs as headers on a validation failure", async () => {
       const res = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: 9999 });
 

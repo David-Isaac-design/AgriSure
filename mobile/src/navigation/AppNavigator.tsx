@@ -7,6 +7,7 @@ import { Linking } from 'react-native';
 import type { RootStackParamList } from '../types/navigation';
 import WalletConnectScreen from '../screens/WalletConnectScreen';
 import TradeListScreen from '../screens/TradeListScreen';
+import OnboardingScreen from '../screens/OnboardingScreen';
 import TradeDetailScreen from '../screens/TradeDetailScreen';
 import DisputeDetailScreen from '../screens/DisputeDetailScreen';
 import CreateTradeScreen from '../screens/CreateTradeScreen';
@@ -117,6 +118,7 @@ export function AppNavigator({ isAuthenticated }: AppNavigatorProps) {
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="WalletConnect" component={WalletConnectScreen} />
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="TradeList" component={TradeListScreen} />
         <Stack.Screen name="TradeDetail" component={TradeDetailScreen} />
         <Stack.Screen name="DisputeDetail" component={DisputeDetailScreen} />

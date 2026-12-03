@@ -2,6 +2,7 @@ import axios from "axios";
 import { Readable } from "stream";
 import { EvidenceService } from "../services/evidence.service";
 import { ServiceUnavailableError } from "../services/ipfs.service";
+import { env } from "../config/env";
 
 function createMockPrisma() {
     return {
@@ -18,15 +19,17 @@ describe("EvidenceService.streamFromIPFS gateway fallback and range support", ()
         prisma = createMockPrisma();
         service = new EvidenceService(prisma);
         jest.restoreAllMocks();
-        delete process.env.IPFS_GATEWAY_URLS;
-        delete process.env.IPFS_GATEWAY_ALLOWLIST;
-        delete process.env.IPFS_STREAM_TIMEOUT_MS;
-        delete process.env.IPFS_GATEWAY_CIRCUIT_FAILURE_THRESHOLD;
-        delete process.env.IPFS_GATEWAY_CIRCUIT_COOLDOWN_MS;
+        Object.assign(env, {
+            IPFS_GATEWAY_URLS: undefined,
+            IPFS_GATEWAY_ALLOWLIST: "",
+            IPFS_STREAM_TIMEOUT_MS: 5000,
+            IPFS_GATEWAY_CIRCUIT_FAILURE_THRESHOLD: 3,
+            IPFS_GATEWAY_CIRCUIT_COOLDOWN_MS: 30000,
+        });
     });
 
     it("tries gateways in order and returns from the second when the first fails", async () => {
-        process.env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
+        env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
 
         const payload = Buffer.from("hello world gateway2");
         jest.spyOn(axios, "get").mockImplementation(async (url: string, opts: any) => {
@@ -54,7 +57,7 @@ describe("EvidenceService.streamFromIPFS gateway fallback and range support", ()
     });
 
     it("supports Range requests and returns 206 with partial buffer", async () => {
-        process.env.IPFS_GATEWAY_URLS = "https://g.example.com/ipfs";
+        env.IPFS_GATEWAY_URLS = "https://g.example.com/ipfs";
         const full = Buffer.from("abcdefghijklmnopqrstuvwxyz");
         // return a 206 and stream the requested slice
         jest.spyOn(axios, "get").mockImplementation(async (url: string, opts: any) => {
@@ -86,7 +89,7 @@ describe("EvidenceService.streamFromIPFS gateway fallback and range support", ()
     });
 
     it("throws ServiceUnavailableError when all gateways fail", async () => {
-        process.env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
+        env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
         jest.spyOn(axios, "get").mockImplementation(async () => {
             throw new Error("down");
         });
@@ -95,8 +98,8 @@ describe("EvidenceService.streamFromIPFS gateway fallback and range support", ()
     });
 
     it("enforces gateway allowlist", async () => {
-        process.env.IPFS_GATEWAY_URLS = "https://blocked.example.com/ipfs";
-        process.env.IPFS_GATEWAY_ALLOWLIST = "allowed.example.com";
+        env.IPFS_GATEWAY_URLS = "https://blocked.example.com/ipfs";
+        env.IPFS_GATEWAY_ALLOWLIST = "allowed.example.com";
         const getSpy = jest.spyOn(axios, "get").mockResolvedValue({
             status: 200,
             data: Readable.from(Buffer.from("ok")),
@@ -108,9 +111,9 @@ describe("EvidenceService.streamFromIPFS gateway fallback and range support", ()
     });
 
     it("opens circuit for repeatedly failing gateway and falls back", async () => {
-        process.env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
-        process.env.IPFS_GATEWAY_CIRCUIT_FAILURE_THRESHOLD = "1";
-        process.env.IPFS_GATEWAY_CIRCUIT_COOLDOWN_MS = "60000";
+        env.IPFS_GATEWAY_URLS = "https://g1.example.com/ipfs,https://g2.example.com/ipfs";
+        env.IPFS_GATEWAY_CIRCUIT_FAILURE_THRESHOLD = 1;
+        env.IPFS_GATEWAY_CIRCUIT_COOLDOWN_MS = 60000;
 
         jest.spyOn(axios, "get").mockImplementation(async (url: string) => {
             if (url.includes("g1.example.com")) {

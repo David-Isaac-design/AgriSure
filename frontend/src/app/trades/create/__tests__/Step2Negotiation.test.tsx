@@ -3,6 +3,14 @@ import userEvent from '@testing-library/user-event';
 import Step2Negotiation from '../steps/Step2Negotiation';
 import { TradeProvider } from '../TradeContext';
 
+jest.mock('@stellar/stellar-sdk', () => ({
+    StrKey: {
+        isValidEd25519PublicKey: jest.fn((address: string) =>
+            (address.startsWith('G') || address.startsWith('M')) && address.length >= 40
+        ),
+    },
+}));
+
 const renderWithProvider = () => {
     return render(
         <TradeProvider>

@@ -1,26 +1,6 @@
-import { useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import * as Notifications from 'expo-notifications';
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
 
 export default function HomeScreen() {
-  useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        console.log('Notification received:', response);
-      }
-    );
-
-    return () => subscription.remove();
-  }, []);
-
   return (
     <ScrollView contentContainerStyle={styles.container} accessible={false}>
       <View style={styles.header} accessible accessibilityRole="header">

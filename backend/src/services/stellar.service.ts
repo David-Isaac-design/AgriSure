@@ -92,7 +92,7 @@ export function classifyStellarError(error: unknown): ClassifiedStellarError {
     return { category: "rate_limited", message: `Stellar rate limited: ${msg}`, isRetryable: true };
   }
 
-  if (/invalid.*xdr|xdr/i.test(msg)) {
+  if (/invalid.*xdr|xdr|transactionenvelope\.type|unknown enum value/i.test(msg)) {
     return { category: "invalid_xdr", message: `Invalid transaction XDR: ${msg}`, isRetryable: false };
   }
 
@@ -182,17 +182,20 @@ function extractContractDataScVal(entry: unknown): xdr.ScVal | undefined {
 
   if (typeof maybeEntry.val === "function") {
     const ledgerEntryData = (maybeEntry.val as () => unknown)() as {
-      contractData?: () => { val: () => xdr.ScVal };
+      contractData: () => { val: () => xdr.ScVal };
     };
-    return ledgerEntryData.contractData?.().val();
+    return ledgerEntryData.contractData().val();
   }
 
   if (maybeEntry.val instanceof xdr.ScVal) {
-    return maybeEntry.val;
+    return maybeEntry.val as xdr.ScVal;
   }
 
   if (typeof maybeEntry.xdr === "string") {
-    return xdr.LedgerEntryData.fromXDR(maybeEntry.xdr, "base64").contractData().val();
+    const data = xdr.LedgerEntryData.fromXDR(maybeEntry.xdr, "base64") as xdr.LedgerEntryData & {
+      contractData: () => { val: () => xdr.ScVal };
+    };
+    return data.contractData().val();
   }
 
   return undefined;
@@ -277,6 +280,32 @@ export class StellarService {
     }
   }
 
+  /** Read the escrow contract's accrued fee counter from persistent storage. */
+  public async getAccruedFees(contractId: string, asset = TOKEN_CONFIG.symbol): Promise<string> {
+    if (asset !== TOKEN_CONFIG.symbol) {
+      throw new StellarError({
+        code: "STELLAR_UNSUPPORTED_FEE_ASSET",
+        message: `The escrow fee counter is denominated in ${TOKEN_CONFIG.symbol}`,
+        httpStatus: 400,
+        retryable: false,
+      });
+    }
+    const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("AccruedFees")]);
+    try {
+      const entry = await this.sorobanRpc.getContractData(
+        contractId,
+        key,
+        rpc.Durability.Persistent,
+      );
+      const scVal = extractContractDataScVal(entry);
+      if (!scVal) return "0";
+      const value = scValToNative(scVal);
+      return typeof value === "bigint" ? value.toString() : String(value);
+    } catch (error) {
+      throw classifyStellarServiceError(error);
+    }
+  }
+
 public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONFIG.symbol): Promise<string> {
     if (!StrKey.isValidEd25519PublicKey(publicKey)) {
       throw new Error("Invalid Stellar public key");
@@ -344,7 +373,7 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
           });
 
           appLogger.error({ error, publicKey: publicKey.substring(0, 8) + '...' }, "Failed to get account balance");
-          throw new Error("Unable to fetch balance");
+          throw new Error("Unable to fetch balance", { cause: error });
         }
       },
       {
@@ -361,6 +390,18 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
     try {
       // Load source account from Horizon to get sequence number
       const account = await this.horizonServer.loadAccount(sourceAccount);
+
+      if (
+        !Array.isArray(operations) ||
+        operations.some(
+          (operation) =>
+            !operation ||
+            typeof operation !== "object" ||
+            typeof (operation as { body?: { type?: unknown } }).body?.type !== "string",
+        )
+      ) {
+        throw new Error("Invalid transaction operations: each operation must include a type");
+      }
       
       // Create TransactionBuilder with source, fee, and network passphrase
       const transactionBuilder = new TransactionBuilder(account, {
@@ -402,15 +443,15 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
           : undefined;
       if (status === 404) {
         appLogger.error({ error, sourceAccount }, "Source account not found");
-        throw new Error("Source account does not exist");
+        throw new Error("Source account does not exist", { cause: error });
       }
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('operation')) {
         appLogger.error({ error }, "Invalid transaction operations");
-        throw new Error(`Invalid transaction operations: ${msg}`);
+        throw new Error(`Invalid transaction operations: ${msg}`, { cause: error });
       }
       appLogger.error({ error }, "Failed to build transaction");
-      throw new Error(`Failed to build transaction: ${msg || 'Unknown error'}`);
+      throw new Error(`Failed to build transaction: ${msg || 'Unknown error'}`, { cause: error });
     }
   }
 
@@ -601,7 +642,7 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
 
           if (classified.category === "invalid_xdr") {
             appLogger.error({ error, category: classified.category }, "Invalid transaction XDR");
-            throw new Error(`Invalid transaction XDR: ${msg}`);
+            throw new Error(`Invalid transaction XDR: ${msg}`, { cause: error });
           }
 
           if (
@@ -619,6 +660,7 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
             );
             throw new Error(
               `Transaction submission failed: Stellar RPC timed out — ${msg || "no details"}`,
+              { cause: error },
             );
           }
 
@@ -629,12 +671,14 @@ public async getAccountBalance(publicKey: string, assetCode: string = TOKEN_CONF
             );
             throw new Error(
               `Transaction submission failed: Stellar service unavailable — ${msg || "connection refused"}`,
+              { cause: error },
             );
           }
 
           appLogger.error({ error, category: classified.category }, "Transaction submission failed");
           throw new Error(
             `Transaction submission failed: ${msg || "Unknown error"}`,
+            { cause: error },
           );
         }
       },

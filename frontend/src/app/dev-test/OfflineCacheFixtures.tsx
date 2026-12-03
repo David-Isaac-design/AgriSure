@@ -10,6 +10,8 @@
 
 import { useState } from "react";
 import { StalenessIndicator } from "@/components/ui/StalenessIndicator";
+
+const FIXTURE_NOW = Date.parse("2025-01-01T00:00:00.000Z");
 import {
   cacheWrite,
   cacheRead,
@@ -104,7 +106,7 @@ export function OfflineCacheFixtures() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <span className="text-xs text-text-muted w-24">Fresh:</span>
-              <StalenessIndicator isStale={false} isOffline={false} cachedAt={Date.now()} />
+              <StalenessIndicator isStale={false} isOffline={false} cachedAt={FIXTURE_NOW} />
               <span className="text-xs text-text-muted italic">(no badge rendered)</span>
             </div>
             <div className="flex items-center gap-3">
@@ -112,7 +114,7 @@ export function OfflineCacheFixtures() {
               <StalenessIndicator
                 isStale={true}
                 isOffline={false}
-                cachedAt={Date.now() - 8 * 60 * 1000}
+                cachedAt={FIXTURE_NOW - 8 * 60 * 1000}
               />
             </div>
             <div className="flex items-center gap-3">
@@ -120,7 +122,7 @@ export function OfflineCacheFixtures() {
               <StalenessIndicator
                 isStale={true}
                 isOffline={true}
-                cachedAt={Date.now() - 12 * 60 * 1000}
+                cachedAt={FIXTURE_NOW - 12 * 60 * 1000}
               />
             </div>
           </div>

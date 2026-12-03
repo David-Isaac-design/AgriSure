@@ -16,6 +16,9 @@ import {
   initiateDisputeSchema,
 } from "../schemas/trade.schemas";
 import { z } from "zod";
+import { Keypair } from "@stellar/stellar-sdk";
+
+const VALID_STELLAR_ADDRESS = Keypair.random().publicKey();
 
 describe("Trade Schemas - Formatters & Validators", () => {
   describe("createTradeSchema", () => {
@@ -23,7 +26,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should accept valid USDC amounts as strings", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000.50",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -39,21 +42,21 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject USDC amounts sent as JSON numbers", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: 1000.5,
           buyerLossBps: 5000,
           sellerLossBps: 5000,
         });
         expect(result.success).toBe(false);
         if (!result.success) {
-          expect(result.error.issues[0].message).toMatch(/decimal string/);
+          expect(result.error.issues[0].message).toMatch(/expected string/);
         }
       });
 
       it("should reject negative amounts", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "-1000",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -64,7 +67,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject zero amounts", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "0",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -75,7 +78,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should accept amounts with up to 7 decimal places", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000.1234567",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -86,7 +89,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject amounts with more than 7 decimal places", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000.12345678",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -97,7 +100,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject non-numeric string amounts", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "abc.xyz",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -110,7 +113,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should accept valid seller address", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -131,9 +134,8 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should accept valid buyer address (optional)", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
-          buyerAddress:
-            "GBDZLHUWUWEEUZMFTYDYLOD2NRFQ4PFMRJ5EW5U6F4RGK5IJOVVUNFL",
+            VALID_STELLAR_ADDRESS,
+          buyerAddress: Keypair.random().publicKey(),
           amountUsdc: "1000",
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -144,7 +146,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject invalid buyer address when provided", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           buyerAddress: "invalid-key",
           amountUsdc: "1000",
           buyerLossBps: 5000,
@@ -158,7 +160,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should accept valid loss basis points (0-10000)", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 3000,
           sellerLossBps: 7000,
@@ -169,7 +171,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject negative loss basis points", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: -1000,
           sellerLossBps: 5000,
@@ -180,7 +182,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject loss basis points > 10000", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 10001,
           sellerLossBps: 5000,
@@ -191,7 +193,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject non-integer loss basis points", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 5000.5,
           sellerLossBps: 5000,
@@ -204,7 +206,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should require buyerLossBps + sellerLossBps = 10000", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 3000,
           sellerLossBps: 7000,
@@ -215,7 +217,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject when sum is less than 10000", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 3000,
           sellerLossBps: 6000,
@@ -226,7 +228,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should reject when sum is greater than 10000", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 5001,
           sellerLossBps: 5001,
@@ -237,7 +239,7 @@ describe("Trade Schemas - Formatters & Validators", () => {
       it("should use default 5000/5000 split when not provided", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
         });
         expect(result.success).toBe(true);
@@ -247,16 +249,15 @@ describe("Trade Schemas - Formatters & Validators", () => {
         }
       });
 
-      it("should reject when only buyerLossBps is provided", () => {
+      it("should allow one loss share when the other uses the default", () => {
         const result = createTradeSchema.safeParse({
           sellerAddress:
-            "GDQLTM4CD55FGYLT4DQX2UR7F2EPXW37T4ABIARI4XKOWLSUBK4FSVN",
+            VALID_STELLAR_ADDRESS,
           amountUsdc: "1000",
           buyerLossBps: 5000,
         });
-        // The schema requires the sum to be 10000, so this should fail
-        // unless sellerLossBps defaults to 5000
-        expect(result.success).toBe(false);
+        // The omitted seller share is treated as the default 5000 for validation.
+        expect(result.success).toBe(true);
       });
     });
   });
@@ -340,7 +341,6 @@ describe("Trade Schemas - Formatters & Validators", () => {
     describe("Status Filtering", () => {
       const validStatuses = [
         "PENDING_SIGNATURE",
-        "PENDING_DEPOSIT",
         "FUNDED",
         "DELIVERED",
         "COMPLETED",

@@ -64,13 +64,13 @@ function setupMocks({
 describe('MediatorPanelClient', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Suppress window.location errors in jsdom
-    Object.defineProperty(window, 'location', {
-      value: { href: 'http://localhost/mediator/disputes/42' },
-      writable: true,
-    });
+    window.history.replaceState({}, '', '/mediator/disputes/42');
     // Suppress sessionStorage reads
-    jest.spyOn(window.sessionStorage, 'getItem').mockReturnValue(null);
+    jest.spyOn(Storage.prototype, 'getItem').mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   describe('unauthenticated state', () => {
@@ -80,7 +80,7 @@ describe('MediatorPanelClient', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole('button', { name: /connect wallet/i }),
+          screen.getByRole('button', { name: /connect freighter/i }),
         ).toBeInTheDocument();
       });
     });
@@ -110,8 +110,8 @@ describe('MediatorPanelClient', () => {
 
       render(<MediatorPanelClient disputeId="42" />);
 
-      await waitFor(() => screen.getByRole('button', { name: /connect wallet/i }));
-      await user.click(screen.getByRole('button', { name: /connect wallet/i }));
+      await waitFor(() => screen.getByRole('button', { name: /connect freighter/i }));
+      await user.click(screen.getByRole('button', { name: /connect freighter/i }));
 
       expect(connectWallet).toHaveBeenCalledTimes(1);
     });
@@ -127,7 +127,7 @@ describe('MediatorPanelClient', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText(/not authorized/i) ?? screen.queryByText(/mediator/i),
+          screen.queryByText(/unauthorized wallet/i),
         ).toBeTruthy();
       });
     });
@@ -160,7 +160,7 @@ describe('MediatorPanelClient', () => {
     it('shows error message when evidence API call fails', async () => {
       const { ApiError } = jest.requireMock('@/lib/api');
       setupMocks({ address: null });
-      jest.spyOn(window.sessionStorage, 'getItem').mockReturnValue('some-jwt');
+      jest.spyOn(Storage.prototype, 'getItem').mockReturnValue('some-jwt');
       mockGetEvidence.mockRejectedValue(new ApiError('Not found', 404));
 
       render(<MediatorPanelClient disputeId="42" />);

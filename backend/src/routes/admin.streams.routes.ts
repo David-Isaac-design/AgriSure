@@ -95,6 +95,7 @@ export function createAdminStreamsRouter(
   lockService: StreamLockService = streamLockService,
   streamsService: AdminStreamsService = adminStreamsService,
   validationService: StreamValidationService = streamValidationService,
+  reconciliationService = streamReconciliationService,
 ) {
   const router = Router();
 
@@ -462,7 +463,7 @@ export function createAdminStreamsRouter(
       try {
         const { id: streamId } = req.params as { id: string };
 
-        const result = await streamReconciliationService.reconcile(streamId);
+        const result = await reconciliationService.reconcile(streamId);
 
         res.status(200).json(result);
       } catch (error) {

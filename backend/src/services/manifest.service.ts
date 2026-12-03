@@ -105,7 +105,7 @@ function isUniqueConstraintError(error: unknown): boolean {
 }
 
 function parseMediatorAllowlist(): Set<string> {
-    return getMediatorAllowlist();
+    return new Set([...getMediatorAllowlist()].map((address) => address.toLowerCase()));
 }
 
 function maskDriverName(driverName: string): string {
@@ -207,8 +207,62 @@ export class ManifestService {
         if (!manifest) throw new ManifestNotFoundError();
 
         const retentionExpired = isOutsideRetentionWindow(manifest.createdAt);
+        if (retentionExpired) {
+            const retainedFields = {
+                tradeId,
+                expectedDeliveryAt: manifest.expectedDeliveryAt,
+                createdAt: manifest.createdAt,
+                retentionExpired: true,
+            };
+            if (isMediator && !isBuyer && !isSeller) {
+                return {
+                    ...retainedFields,
+                    roleView: "mediator" as const,
+                    driverNameHash: manifest.driverNameHash,
+                    driverIdHash: manifest.driverIdHash,
+                };
+            }
+            if (isBuyer) {
+                return {
+                    ...retainedFields,
+                    roleView: "buyer" as const,
+                    driverName: "REDACTED",
+                    driverIdNumber: "REDACTED",
+                    vehicleRegistration: "REDACTED",
+                    routeDescription: "REDACTED",
+                };
+            }
+            return {
+                ...retainedFields,
+                roleView: "seller" as const,
+                driverName: "REDACTED",
+                driverPhone: "REDACTED",
+                driverIdNumber: "REDACTED",
+                vehicleRegistration: "REDACTED",
+                routeDescription: "REDACTED",
+                driverNameHash: manifest.driverNameHash,
+                driverIdHash: manifest.driverIdHash,
+            };
+        }
+
+        // Mediators can verify identity commitments without decrypting or
+        // receiving the driver's personal details.
+        if (isMediator && !isBuyer && !isSeller) {
+            return {
+                tradeId,
+                roleView: "mediator" as const,
+                driverNameHash: manifest.driverNameHash,
+                driverIdHash: manifest.driverIdHash,
+                expectedDeliveryAt: manifest.expectedDeliveryAt,
+                createdAt: manifest.createdAt,
+                retentionExpired,
+            };
+        }
+
         const decryptedDriverName = this.encryptionService.decrypt(manifest.driverName, tradeId);
-        const decryptedDriverPhone = this.encryptionService.decrypt(manifest.driverPhone, tradeId);
+        const decryptedDriverPhone = manifest.driverPhone
+            ? this.encryptionService.decrypt(manifest.driverPhone, tradeId)
+            : "";
         const decryptedDriverIdNumber = this.encryptionService.decrypt(manifest.driverIdNumber, tradeId);
         const decryptedVehicleRegistration = this.encryptionService.decrypt(manifest.vehicleRegistration, tradeId);
         const decryptedRouteDescription = this.encryptionService.decrypt(manifest.routeDescription, tradeId);
@@ -238,22 +292,6 @@ export class ManifestService {
             };
         }
 
-        if (isMediator) {
-            return {
-                tradeId,
-                roleView: "mediator" as const,
-                driverName: decryptedDriverName,
-                driverPhone: decryptedDriverPhone,
-                driverNameHash: manifest.driverNameHash,
-                driverIdHash: manifest.driverIdHash,
-                vehicleRegistration: decryptedVehicleRegistration,
-                routeDescription: decryptedRouteDescription,
-                expectedDeliveryAt: manifest.expectedDeliveryAt,
-                createdAt: manifest.createdAt,
-                retentionExpired,
-            };
-        }
-
         return {
             tradeId,
             roleView: "seller" as const,
@@ -262,6 +300,8 @@ export class ManifestService {
             driverIdNumber: decryptedDriverIdNumber,
             vehicleRegistration: decryptedVehicleRegistration,
             routeDescription: decryptedRouteDescription,
+            driverNameHash: manifest.driverNameHash,
+            driverIdHash: manifest.driverIdHash,
             expectedDeliveryAt: manifest.expectedDeliveryAt,
             createdAt: manifest.createdAt,
             retentionExpired,

@@ -132,7 +132,7 @@ export function createStellarFeesRouter(): Router {
           : DEFAULT_QUOTE_TTL_SECONDS;
 
       const paths = await horizonServer
-        .strictReceivePaths(sourceAsset, destAsset, destAmountRaw)
+        .strictReceivePaths([sourceAsset], destAsset, destAmountRaw)
         .call();
 
       const records = paths.records ?? [];

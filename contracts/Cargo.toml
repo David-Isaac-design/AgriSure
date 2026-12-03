@@ -1,3 +1,13 @@
 [workspace]
 members = ["amana_escrow"]
 resolver = "2"
+
+[profile.release]
+opt-level = "z"
+debug = 0
+strip = "symbols"
+debug-assertions = false
+overflow-checks = true
+panic = "abort"
+codegen-units = 1
+lto = true

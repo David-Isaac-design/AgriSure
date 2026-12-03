@@ -8,7 +8,7 @@
  * required admin field is missing.
  */
 import { Prisma, StreamStatus } from "@prisma/client";
-import { handleStreamClawback } from "../services/eventHandlers";
+import { dispatchEvent } from "../services/eventHandlers";
 import { EventType, ParsedEvent } from "../types/events";
 import {
   streamClawbackEventSchema,
@@ -44,7 +44,12 @@ interface UpsertArgs {
 function createMockTx() {
   const upsert = jest.fn(async (args: UpsertArgs) => args);
   return {
-    tx: { streamClawbackEvent: { upsert } } as unknown as Prisma.TransactionClient,
+    tx: {
+      stream: {
+        findUnique: jest.fn(async () => ({ streamId: "stream-abc-123" })),
+      },
+      streamClawbackEvent: { upsert },
+    },
     upsert,
   };
 }
@@ -53,7 +58,7 @@ describe("Admin event schemas (#52)", () => {
   describe("stream_clawback event schema", () => {
     it("accepts the StreamClawbackEvent payload persisted by handleStreamClawback", async () => {
       const { tx, upsert } = createMockTx();
-      await handleStreamClawback(tx, makeStreamClawbackEvent());
+      await dispatchEvent(tx, makeStreamClawbackEvent());
 
       const persisted = upsert.mock.calls[0][0].create;
       const result = streamClawbackEventSchema.safeParse({
@@ -64,27 +69,19 @@ describe("Admin event schemas (#52)", () => {
       expect(result.success).toBe(true);
     });
 
-    it("fails validation when the on-chain event omits the admin address", async () => {
+    it("rejects an on-chain event that omits the admin address", async () => {
       const { tx, upsert } = createMockTx();
-      // The handler falls back to an empty string for a missing `admin` field
-      // rather than throwing, so the schema is what actually catches the gap.
-      await handleStreamClawback(tx, makeStreamClawbackEvent({ admin: undefined as unknown as string }));
-
-      const persisted = upsert.mock.calls[0][0].create;
-      const result = streamClawbackEventSchema.safeParse({
-        ...persisted,
-        timestamp: new Date(persisted.timestamp),
-      });
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues.some((issue) => issue.path.includes("admin"))).toBe(true);
-      }
+      await expect(
+        dispatchEvent(tx, makeStreamClawbackEvent({ admin: undefined as unknown as string })),
+      ).rejects.toThrow("Cannot persist stream clawback event without an admin");
+      expect(upsert).not.toHaveBeenCalled();
     });
 
     it("does not persist an event at all when the stream id is missing", async () => {
       const { tx, upsert } = createMockTx();
-      await handleStreamClawback(tx, makeStreamClawbackEvent({ stream_id: "" }));
+      await expect(dispatchEvent(tx, makeStreamClawbackEvent({ stream_id: "" }))).rejects.toThrow(
+        "Cannot persist stream clawback event without a known stream",
+      );
 
       expect(upsert).not.toHaveBeenCalled();
     });

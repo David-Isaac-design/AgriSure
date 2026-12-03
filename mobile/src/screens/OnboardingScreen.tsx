@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,11 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import * as SecureStore from 'expo-secure-store';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import type { RootStackParamList } from '../types/navigation';
 
-export const ONBOARDING_COMPLETED_KEY = '@agrisure/onboarding_completed';
+export const ONBOARDING_COMPLETED_KEY = 'agrisure_onboarding_completed';
 
 const { width } = Dimensions.get('window');
 
@@ -44,8 +45,12 @@ const STEPS: OnboardingStep[] = [
   },
 ];
 
-export default function OnboardingScreen() {
-  const navigation = useNavigation<any>();
+interface OnboardingScreenProps {
+  onDone?: () => void;
+}
+
+export default function OnboardingScreen({ onDone }: OnboardingScreenProps) {
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const listRef = useRef<FlatList<OnboardingStep>>(null);
   const [index, setIndex] = useState(0);
 
@@ -53,11 +58,15 @@ export default function OnboardingScreen() {
 
   const completeOnboarding = async () => {
     try {
-      await AsyncStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
-    } catch (e) {
+      await SecureStore.setItemAsync(ONBOARDING_COMPLETED_KEY, 'true');
+    } catch {
       // Non-fatal: still let the user proceed.
     }
-    navigation.reset({ index: 0, routes: [{ name: 'Marketplace' }] });
+    if (onDone) {
+      onDone();
+    } else {
+      navigation.reset({ index: 0, routes: [{ name: 'Marketplace' }] });
+    }
   };
 
   const goNext = () => {
@@ -83,6 +92,7 @@ export default function OnboardingScreen() {
         keyExtractor={(item) => item.key}
         horizontal
         pagingEnabled
+        getItemLayout={(_, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex })}
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={onScrollEnd}
         renderItem={({ item }) => (
@@ -105,11 +115,19 @@ export default function OnboardingScreen() {
 
       <View style={styles.actions}>
         {!isLast && (
-          <TouchableOpacity onPress={completeOnboarding} style={styles.skip}>
+          <TouchableOpacity
+            onPress={completeOnboarding}
+            style={styles.skip}
+            accessibilityLabel="Skip onboarding"
+          >
             <Text style={styles.skipText}>Skip</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={goNext} style={styles.primary}>
+        <TouchableOpacity
+          onPress={goNext}
+          style={styles.primary}
+          accessibilityLabel={isLast ? 'Complete onboarding' : 'Next slide'}
+        >
           <Text style={styles.primaryText}>{isLast ? 'Get started' : 'Next'}</Text>
         </TouchableOpacity>
       </View>

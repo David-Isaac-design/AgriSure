@@ -47,6 +47,7 @@ const PII_FIELD_DENYLIST = new Set(
     "firstname",
     "lastname",
     "password",
+    "wallet",
     "passwordhash",
     "pin",
     "otp",

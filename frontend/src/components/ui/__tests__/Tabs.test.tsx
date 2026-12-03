@@ -49,8 +49,8 @@ describe("Tabs", () => {
       expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute("aria-selected", "true");
       expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute("aria-selected", "false");
       expect(screen.getByRole("tabpanel")).toHaveTextContent("Two panel");
-      expect(screen.queryByText("One panel")).not.toBeInTheDocument();
-      expect(screen.queryByText("Three panel")).not.toBeInTheDocument();
+      expect(screen.getByText("One panel", { selector: '[hidden]' })).not.toBeVisible();
+      expect(screen.getByText("Three panel", { selector: '[hidden]' })).not.toBeVisible();
     },
   );
 

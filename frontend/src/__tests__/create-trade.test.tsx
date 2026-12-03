@@ -1,3 +1,9 @@
+jest.mock('@stellar/stellar-sdk', () => ({
+  StrKey: {
+    isValidEd25519PublicKey: (value: string) => /^G[A-Z2-7]{55}$/.test(value),
+  },
+}));
+
 import { validateStep1, validateStep2, step1Schema, step2Schema } from "../app/trades/create/validation";
 
 describe("Create Trade Validation", () => {

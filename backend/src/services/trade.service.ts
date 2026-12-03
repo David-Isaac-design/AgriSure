@@ -146,10 +146,6 @@ export class TradeService {
     const trade = await this.prisma.trade.create({
       data: {
         ...input,
-        // Mirror the legacy amount into the asset-agnostic columns so new
-        // rows are readable through both fields during the transition.
-        amount: input.amountUsdc,
-        assetCode: DEFAULT_SETTLEMENT_ASSET_CODE,
         status: TradeStatus.PENDING_SIGNATURE,
       },
     });
@@ -273,7 +269,6 @@ export class TradeService {
         OR: [{ buyerAddress: address }, { sellerAddress: address }],
       },
       select: {
-        amount: true,
         amountUsdc: true,
         status: true,
       },

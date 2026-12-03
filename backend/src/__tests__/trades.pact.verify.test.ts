@@ -6,7 +6,11 @@ import jwt from 'jsonwebtoken';
 import { createTradeRouter } from '../routes/trade.routes';
 import { errorHandler } from '../middleware/errorHandler';
 import { AuthService } from '../services/auth.service';
-import { ContractService } from '../services/contract.service';
+import {
+  buildConfirmDeliveryTx,
+  buildReleaseFundsTx,
+  ContractService,
+} from '../services/contract.service';
 import { TradeService } from '../services/trade.service';
 
 jest.mock('../services/contract.service');
@@ -40,12 +44,13 @@ function createTestApp(): express.Application {
 describe('Pact Provider Verification - Trades API', () => {
   let app: express.Application;
   let server: ReturnType<express.Application['listen']>;
+  let providerTradeStatus = 'CREATED';
 
   beforeAll(async () => {
     app = createTestApp();
 
     const buyerAddress = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
-    const sellerAddress = 'GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3';
+    const sellerAddress = 'GB4CNYSIQTKZOWN2ZBKZBYI76U3WIYYYYA7OIAUGU5HHBEDXHU7M7IM7';
 
     const now = Math.floor(Date.now() / 1000);
     const buyerToken = jwt.sign(
@@ -81,7 +86,7 @@ describe('Pact Provider Verification - Trades API', () => {
             amountCngn: '100.00',
             buyerLossBps: 5000,
             sellerLossBps: 5000,
-            status: 'CREATED',
+            status: providerTradeStatus,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
@@ -94,7 +99,7 @@ describe('Pact Provider Verification - Trades API', () => {
             amountCngn: '100.00',
             buyerLossBps: 5000,
             sellerLossBps: 5000,
-            status: 'CREATED',
+            status: providerTradeStatus,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
@@ -106,6 +111,13 @@ describe('Pact Provider Verification - Trades API', () => {
     (ContractService.prototype.buildDepositTx as jest.Mock).mockResolvedValue({
       unsignedXdr: 'AAAAAXNvbWUtZGVwb3NpdC10eC14ZHI=',
     });
+
+    (buildConfirmDeliveryTx as jest.Mock).mockResolvedValue(
+      'AAAAAXNvbWUtY29uZmlybS14ZHI=',
+    );
+    (buildReleaseFundsTx as jest.Mock).mockResolvedValue(
+      'AAAAAXNvbWUtcmVsZWFzZS14ZHI=',
+    );
 
     (TradeService.prototype.listUserTrades as jest.Mock).mockResolvedValue({
       items: [
@@ -166,10 +178,10 @@ describe('Pact Provider Verification - Trades API', () => {
       ],
       stateHandlers: {
         'a buyer is authenticated': async () => Promise.resolve(),
-        'a trade exists in CREATED status': async () => Promise.resolve(),
-        'a trade exists in FUNDED status': async () => Promise.resolve(),
-        'a trade exists in DELIVERED status': async () => Promise.resolve(),
-        'a trade exists with id 4294967297': async () => Promise.resolve(),
+        'a trade exists in CREATED status': async () => { providerTradeStatus = 'CREATED'; },
+        'a trade exists in FUNDED status': async () => { providerTradeStatus = 'FUNDED'; },
+        'a trade exists in DELIVERED status': async () => { providerTradeStatus = 'DELIVERED'; },
+        'a trade exists with id 4294967297': async () => { providerTradeStatus = 'CREATED'; },
         'the user has trades': async () => Promise.resolve(),
         'the user has trade statistics': async () => Promise.resolve(),
       },

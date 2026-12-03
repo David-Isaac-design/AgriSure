@@ -169,10 +169,10 @@ export class PathPaymentService {
     } catch (error) {
       if (error instanceof CircuitBreakerOpenError) {
         appLogger.warn({ error }, "Path payment circuit breaker open");
-        throw new Error("Payment service temporarily unavailable");
+        throw new Error("Payment service temporarily unavailable", { cause: error });
       }
       appLogger.error({ error }, "Path payment quote error");
-      throw new Error("Failed to fetch path payment quotes");
+      throw new Error("Failed to fetch path payment quotes", { cause: error });
     }
   }
 
@@ -260,10 +260,10 @@ export class PathPaymentService {
     } catch (error) {
       if (error instanceof CircuitBreakerOpenError) {
         appLogger.warn({ error }, "Path payment circuit breaker open");
-        throw new Error("Payment service temporarily unavailable");
+        throw new Error("Payment service temporarily unavailable", { cause: error });
       }
       appLogger.error({ error }, "Strict-receive path quote error");
-      throw new Error("Failed to fetch path payment quotes");
+      throw new Error("Failed to fetch path payment quotes", { cause: error });
     }
   }
 }

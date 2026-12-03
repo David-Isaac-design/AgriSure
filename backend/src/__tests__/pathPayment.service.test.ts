@@ -10,6 +10,7 @@ describe("PathPaymentService network resilience", () => {
 
   beforeEach(() => {
     __setRetrySleepForTests(sleepMock);
+    jest.spyOn(Math, "random").mockReturnValue(1);
     strictSendPathsCall = jest.fn();
     strictSendPathsMock = jest.fn(() => ({
       call: strictSendPathsCall,
@@ -48,7 +49,7 @@ describe("PathPaymentService network resilience", () => {
     const service = new PathPaymentService();
     const result = await service.getPathPaymentQuote("1000", "XLM");
 
-    expect(result).toEqual([
+    expect(result.quotes).toEqual([
       expect.objectContaining({
         source_amount: "1000",
         destination_amount: "50",
@@ -74,7 +75,7 @@ describe("PathPaymentService network resilience", () => {
     });
 
     const service = new PathPaymentService();
-    const [quote] = await service.getPathPaymentQuote("1000", "XLM");
+    const { quotes: [quote] } = await service.getPathPaymentQuote("1000", "XLM");
 
     expect(quote.path).toEqual([{ asset_code: "XLM", asset_type: "native" }]);
     expect(quote.destination_asset_code).toBe("USDC");
@@ -84,7 +85,7 @@ describe("PathPaymentService network resilience", () => {
     strictSendPathsCall.mockResolvedValue({ records: [] });
 
     const service = new PathPaymentService();
-    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toEqual([]);
+    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toMatchObject({ quotes: [] });
   });
 
   it("retries on 500 errors and succeeds", async () => {
@@ -93,9 +94,9 @@ describe("PathPaymentService network resilience", () => {
       .mockResolvedValueOnce({ records: [] });
 
     const service = new PathPaymentService();
-    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toEqual([]);
+    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toMatchObject({ quotes: [] });
     expect(strictSendPathsCall).toHaveBeenCalledTimes(2);
-    expect(sleepMock).toHaveBeenCalledWith(1000);
+    expect(sleepMock).toHaveBeenCalledWith(200);
   });
 
   it("retries on 429 rate limits and succeeds", async () => {
@@ -105,10 +106,10 @@ describe("PathPaymentService network resilience", () => {
       .mockResolvedValueOnce({ records: [] });
 
     const service = new PathPaymentService();
-    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toEqual([]);
+    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toMatchObject({ quotes: [] });
     expect(strictSendPathsCall).toHaveBeenCalledTimes(3);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
   });
 
   it("retries timeout-like 504 responses and then succeeds", async () => {
@@ -117,9 +118,9 @@ describe("PathPaymentService network resilience", () => {
       .mockResolvedValueOnce({ records: [] });
 
     const service = new PathPaymentService();
-    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toEqual([]);
+    await expect(service.getPathPaymentQuote("1000", "XLM")).resolves.toMatchObject({ quotes: [] });
     expect(strictSendPathsCall).toHaveBeenCalledTimes(2);
-    expect(sleepMock).toHaveBeenCalledWith(1000);
+    expect(sleepMock).toHaveBeenCalledWith(200);
   });
 
   it("does not retry 400 errors", async () => {
@@ -144,8 +145,8 @@ describe("PathPaymentService network resilience", () => {
       "Failed to fetch path payment quotes",
     );
     expect(strictSendPathsCall).toHaveBeenCalledTimes(3);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
   });
 
   it("bubbles timeout-like network failures after retries", async () => {
@@ -186,9 +187,9 @@ describe("PathPaymentService network resilience", () => {
       "Failed to fetch path payment quotes",
     );
     expect(strictSendPathsCall).toHaveBeenCalledTimes(4);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
-    expect(sleepMock).toHaveBeenNthCalledWith(3, 4000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
+    expect(sleepMock).toHaveBeenNthCalledWith(3, 800);
   });
 
   it("throws CircuitBreakerOpenError when circuit breaker trips, showing service temporarily unavailable", async () => {

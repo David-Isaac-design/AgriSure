@@ -20,7 +20,7 @@ import {
 
 export default function AdminStreamManagementPage() {
   const params = useParams();
-  const streamId = params.id as string;
+  const streamId = typeof params?.id === "string" ? params.id : "";
   const { token, isAuthenticated, isLoading: authLoading } = useAuth();
   const { canAccessAdmin, isAdminUIEnabled } = useAdmin();
 

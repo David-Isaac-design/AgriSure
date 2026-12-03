@@ -16,7 +16,7 @@ export function getApiBaseUrl(): string {
  * never receive this prefix.
  */
 export function getApiVersionPrefix(): string {
-  return process.env.NEXT_PUBLIC_API_VERSION_PREFIX || "/api/v1";
+  return process.env.NEXT_PUBLIC_API_VERSION_PREFIX ?? "/api/v1";
 }
 
 export function getStellarRpcUrl(): string {

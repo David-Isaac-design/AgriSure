@@ -99,6 +99,11 @@ const IMPLEMENTED_ROUTES = [
   "/vehicles",
   "/vehicles/{registration}",
   "/api/admin/streams/{id}/reconcile",
+  "/watchlist",
+  "/reputation",
+  "/templates",
+  "/cooperatives",
+  "/notifications",
 ];
 
 describe("OpenAPI drift detection", () => {
@@ -498,17 +503,13 @@ describe("OpenAPI drift detection", () => {
       );
     });
 
-    it("TradeMutationRequest amountUsdc field accepts both string and number", () => {
+    it("TradeMutationRequest amountUsdc field accepts only a decimal string", () => {
       const schema = (spec as OpenApiSpec).components.schemas["TradeMutationRequest"];
       const amountUsdcSchema = schema.properties?.amountUsdc;
       
       expect(amountUsdcSchema).toBeDefined();
-      expect(amountUsdcSchema?.oneOf).toBeDefined();
-      expect(amountUsdcSchema?.oneOf?.length).toBeGreaterThanOrEqual(2);
-      
-      const types = amountUsdcSchema?.oneOf?.map((s: SchemaObject) => s.type);
-      expect(types).toContain("string");
-      expect(types).toContain("number");
+      expect(amountUsdcSchema?.type).toBe("string");
+      expect(amountUsdcSchema?.oneOf).toBeUndefined();
     });
   });
 

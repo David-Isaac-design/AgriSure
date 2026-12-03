@@ -53,46 +53,6 @@ export function createTradeRouter(prisma: PrismaClient = defaultPrisma) {
   );
 
   router.post(
-    "/from-listing",
-    authMiddleware,
-    idempotencyMiddleware,
-    async (req: AuthRequest, res, next: NextFunction) => {
-      const callerAddress = requireWalletFromJwt(req, res);
-      if (!callerAddress) {
-        return;
-      }
-
-      try {
-        const { listingId, quantity } = req.body as {
-          listingId?: string;
-          quantity?: number;
-        };
-
-        if (!listingId || typeof listingId !== "string") {
-          res.status(400).json({ error: "listingId is required" });
-          return;
-        }
-
-        const parsedQuantity = Number(quantity);
-        if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
-          res.status(400).json({ error: "quantity must be a positive number" });
-          return;
-        }
-
-        const trade = await tradeService.createTradeFromListing({
-          listingId,
-          quantity: parsedQuantity,
-          buyerAddress: callerAddress,
-        });
-
-        res.status(201).json(trade);
-      } catch (error) {
-        return next(error);
-      }
-    }
-  );
-
-  router.post(
     "/:id/deposit", 
     authMiddleware, 
     idempotencyMiddleware,
@@ -261,23 +221,26 @@ export function createTradeRouter(prisma: PrismaClient = defaultPrisma) {
         const canSeeSensitive = isAdmin || isBuyer || isSeller;
 
         const [events, manifest, evidence, notes, disputes] = await Promise.all([
-          prisma.tradeEvent.findMany({ where: { tradeId } }),
+          prisma.tradeAuditLog.findMany({ where: { tradeId }, orderBy: { timestamp: "asc" } }),
           prisma.deliveryManifest.findUnique({ where: { tradeId } }),
-          prisma.evidence.findMany({ where: { tradeId } }),
+          prisma.tradeEvidence.findMany({ where: { tradeId, deletedAt: null } }),
           prisma.tradeNote.findMany({ where: { tradeId } }),
           prisma.dispute.findMany({ where: { tradeId } }),
         ]);
 
         const entries: TimelineEntry[] = [];
 
-        for (const event of events as any[]) {
+        for (const event of events) {
+          const details = event.metadata && typeof event.metadata === "object"
+            ? event.metadata as Record<string, unknown>
+            : {};
           entries.push({
-            type: event.eventType ?? "chain_event",
-            actor: event.actor ?? trade.sellerAddress,
+            type: event.eventType,
+            actor: event.actorId ?? trade.sellerAddress,
             actorRole: "system",
-            timestamp: new Date(event.createdAt ?? event.timestamp).toISOString(),
-            txHash: event.txHash ?? null,
-            details: { status: event.status ?? null },
+            timestamp: event.timestamp.toISOString(),
+            txHash: typeof details.txHash === "string" ? details.txHash : null,
+            details,
           });
         }
 
@@ -290,15 +253,15 @@ export function createTradeRouter(prisma: PrismaClient = defaultPrisma) {
             txHash: null,
             details: canSeeSensitive
               ? {
-                  driverName: (manifest as any).driverName ?? null,
-                  vehicleRegistration: (manifest as any).vehicleRegistration ?? null,
-                  routeDescription: (manifest as any).routeDescription ?? null,
+                  driverNameHash: manifest.driverNameHash,
+                  driverIdHash: manifest.driverIdHash,
+                  expectedDeliveryAt: manifest.expectedDeliveryAt.toISOString(),
                 }
               : { redacted: true },
           });
         }
 
-        for (const item of evidence as any[]) {
+        for (const item of evidence) {
           entries.push({
             type: "evidence",
             actor: item.uploadedBy ?? trade.sellerAddress,
@@ -306,29 +269,29 @@ export function createTradeRouter(prisma: PrismaClient = defaultPrisma) {
             timestamp: new Date(item.createdAt).toISOString(),
             txHash: null,
             details: canSeeSensitive
-              ? { url: item.url ?? null, description: item.description ?? null }
+              ? { cid: item.cid, filename: item.filename, mimeType: item.mimeType }
               : { redacted: true },
           });
         }
 
-        for (const note of notes as any[]) {
+        for (const note of notes) {
           entries.push({
             type: "note",
             actor: note.authorAddress ?? trade.sellerAddress,
             actorRole: "system",
             timestamp: new Date(note.createdAt).toISOString(),
             txHash: null,
-            details: canSeeSensitive ? { content: note.content ?? null } : { redacted: true },
+            details: canSeeSensitive ? { noteId: note.id } : { redacted: true },
           });
         }
 
-        for (const dispute of disputes as any[]) {
+        for (const dispute of disputes) {
           entries.push({
             type: "dispute",
-            actor: dispute.initiatorAddress ?? trade.buyerAddress,
+            actor: dispute.initiator ?? trade.buyerAddress,
             actorRole: "system",
             timestamp: new Date(dispute.createdAt).toISOString(),
-            txHash: dispute.txHash ?? null,
+            txHash: null,
             details: canSeeSensitive
               ? { reason: dispute.reason ?? null, status: dispute.status ?? null }
               : { redacted: true },

@@ -17,11 +17,12 @@ import type { RootStackParamList } from './types/navigation';
 import { AppNavigator } from './navigation/AppNavigator';
 import type { NotificationData } from './services/notification.service';
 import { CrashErrorBoundary } from './components/CrashErrorBoundary';
-import OnboardingScreen, { ONBOARDING_SEEN_KEY } from './screens/OnboardingScreen';
+import OnboardingScreen, { ONBOARDING_COMPLETED_KEY } from './screens/OnboardingScreen';
 import { useAttestationSync } from './hooks/useAttestationSync';
+import { authApi } from './api/auth';
 
 export default function App() {
-  const { getToken, token } = useAuthStore();
+  const { getToken, token, setRole } = useAuthStore();
   const [bootstrapped, setBootstrapped] = useState(false);
   const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
   const navigationRef = useRef<NavigationContainerRef<RootStackParamList> | null>(null);
@@ -30,10 +31,30 @@ export default function App() {
   useAttestationSync(!!token);
 
   useEffect(() => {
+    if (!token) {
+      setRole(null);
+      return;
+    }
+
+    let active = true;
+    authApi.getPermissions()
+      .then(({ isAdmin }) => {
+        if (active) setRole(isAdmin ? 'admin' : 'user');
+      })
+      .catch(() => {
+        if (active) setRole('user');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, setRole]);
+
+  useEffect(() => {
     const bootstrap = async () => {
       const [, seen] = await Promise.all([
         getToken(),
-        SecureStore.getItemAsync(ONBOARDING_SEEN_KEY),
+        SecureStore.getItemAsync(ONBOARDING_COMPLETED_KEY),
       ]);
       setOnboardingSeen(seen === 'true');
       setBootstrapped(true);
@@ -59,8 +80,8 @@ export default function App() {
     const unsubscribe = setupNotificationListeners((data: NotificationData) => {
       if (data.tradeId && navigationRef.current) {
         navigationRef.current.navigate('TradeDetail', { tradeId: data.tradeId });
-      } else if (data.screen && navigationRef.current) {
-        navigationRef.current.navigate(data.screen as any);
+      } else if (data.screen === 'WalletConnect' && navigationRef.current) {
+        navigationRef.current.navigate('WalletConnect');
       }
     });
 

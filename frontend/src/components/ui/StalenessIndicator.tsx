@@ -12,6 +12,7 @@
  *   <StalenessIndicator isStale={isStale} cachedAt={cachedAt} isOffline={isOffline} />
  */
 
+import { useEffect, useState } from "react";
 import { clsx } from "clsx";
 
 interface StalenessIndicatorProps {
@@ -36,9 +37,20 @@ export function StalenessIndicator({
   cachedAt,
   className,
 }: StalenessIndicatorProps) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isStale || isOffline || cachedAt === null) return;
+
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const interval = setInterval(updateNow, 60_000);
+    return () => clearInterval(interval);
+  }, [cachedAt, isOffline, isStale]);
+
   if (!isStale && !isOffline) return null;
 
-  const elapsed = cachedAt ? Date.now() - cachedAt : null;
+  const elapsed = cachedAt !== null && now !== null ? now - cachedAt : null;
   const label = isOffline ? "Offline" : "Stale";
   const timeLabel = elapsed !== null ? formatElapsed(elapsed) : null;
 

@@ -55,7 +55,7 @@ describe("SorobanAdminService", () => {
     
     const keypair = Keypair.fromSecret(validSecret);
     const hash = signedTx.hash();
-    const isValid = keypair.verify(hash, signedTx.signatures[0].signature());
+    const isValid = keypair.verify(hash, signedTx.signatures[0].signature);
     expect(isValid).toBe(true);
   });
 });

@@ -10,12 +10,16 @@ pub const EVENT_SCHEMA_VERSION: u32 = 1;
 ///
 /// Tests assert emitted topics against these constants, so a rename in
 /// the contract that is not reflected in the schema fails the suite.
-pub const EVENT_TOPICS: [(&str, &[&str]); 35] = [
+pub const EVENT_TOPICS: [(&str, &[&str]); 39] = [
     ("InitializedEvent", &["amana", "initialized"]),
     ("TradeCreatedEvent", &["TRDCRT"]),
+    ("TradeAmendmentProposedEvent", &["AMDPRP"]),
+    ("TradeAmendmentAcceptedEvent", &["AMDACC"]),
+    ("TradeAmendmentWithdrawnEvent", &["AMDWDR"]),
     ("TradeFundedEvent", &["TRDFND"]),
     ("TradeCancelledEvent", &["TRDCAN"]),
     ("TradeCancelledByBuyerEvent", &["TCNBYR"]),
+    ("TradeCancelledBySellerEvent", &["TCNBSL"]),
     ("ContractUpgradedEvent", &["UPGRAD"]),
     ("DeliveryConfirmedEvent", &["DELCNF"]),
     ("FundsReleasedEvent", &["RELSD"]),
@@ -49,12 +53,16 @@ pub const EVENT_TOPICS: [(&str, &[&str]); 35] = [
 ];
 
 /// Field names of every event, in declaration order.
-pub const EVENT_FIELDS: [(&str, &[&str]); 35] = [
+pub const EVENT_FIELDS: [(&str, &[&str]); 39] = [
     ("InitializedEvent", &["admin", "fee_bps", "timestamp"]),
     ("TradeCreatedEvent", &["trade_id", "buyer", "seller", "amount"]),
+    ("TradeAmendmentProposedEvent", &["trade_id", "proposer", "amount", "buyer_loss_bps", "seller_loss_bps", "expires_at"]),
+    ("TradeAmendmentAcceptedEvent", &["trade_id", "acceptor", "amount", "buyer_loss_bps", "seller_loss_bps", "expires_at"]),
+    ("TradeAmendmentWithdrawnEvent", &["trade_id", "caller"]),
     ("TradeFundedEvent", &["trade_id", "amount"]),
     ("TradeCancelledEvent", &["trade_id", "refund_amount", "caller", "timestamp"]),
     ("TradeCancelledByBuyerEvent", &["trade_id", "buyer"]),
+    ("TradeCancelledBySellerEvent", &["trade_id", "seller"]),
     ("ContractUpgradedEvent", &["admin", "new_wasm_hash"]),
     ("DeliveryConfirmedEvent", &["trade_id", "delivered_at"]),
     ("FundsReleasedEvent", &["trade_id", "seller_amount", "fee_amount"]),

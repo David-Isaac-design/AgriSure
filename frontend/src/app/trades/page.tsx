@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { Suspense, useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
@@ -76,7 +76,7 @@ function TradesTableSkeleton() {
   );
 }
 
-export default function TradesPage() {
+function TradesPageContent() {
   const { token, isAuthenticated, address } = useAuth();
   const { trackApiFailure, trackFunnelStep } = useAnalytics();
   const { addToast } = useToast();
@@ -84,10 +84,10 @@ export default function TradesPage() {
   const searchParams = useSearchParams();
 
   // Derive filter state from URL; fall back to "all"
-  const activeFilter = (searchParams.get("status") as TradeStatusFilter) ?? "all";
-  const activeRole = (searchParams.get("role") as TradeRole) ?? "all";
-  const needsAction = searchParams.get("action") === "1";
-  const page = Number(searchParams.get("page") ?? "1");
+  const activeFilter = (searchParams?.get("status") as TradeStatusFilter) ?? "all";
+  const activeRole = (searchParams?.get("role") as TradeRole) ?? "all";
+  const needsAction = searchParams?.get("action") === "1";
+  const page = Number(searchParams?.get("page") ?? "1");
 
   const [allTrades, setAllTrades] = useState<TradeResponse[]>([]);
   const [totalPages, setTotalPages] = useState(1);
@@ -97,7 +97,7 @@ export default function TradesPage() {
   /** Push updated URL params without adding a new history entry for page resets. */
   const pushParams = useCallback(
     (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
       for (const [k, v] of Object.entries(updates)) {
         if (v === null || v === "all" || v === "1" || (k === "action" && v === "0")) {
           params.delete(k);
@@ -432,5 +432,13 @@ export default function TradesPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function TradesPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-text-secondary">Loading trades…</div>}>
+      <TradesPageContent />
+    </Suspense>
   );
 }

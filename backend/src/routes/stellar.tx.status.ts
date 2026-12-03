@@ -7,14 +7,15 @@ function parseResultCodes(resultXdr: string): { transaction: string; operations:
   try {
     const xdr = Buffer.from(resultXdr, "base64");
     const result = StellarSdk.xdr.TransactionResult.fromXDR(xdr);
-    const resultCode = result.result().switch();
-    const transactionCode = resultCode.name || "unknown";
-
-    const opResults = result.result().results() || [];
-    const operationCodes = opResults.map((op) => {
-      const opResult = op.tr().switch();
-      return opResult.name || "unknown";
-    });
+    const resultPayload = result.result;
+    const transactionCode = resultPayload.type;
+    const opResults =
+      resultPayload.type === "txSuccess" || resultPayload.type === "txFailed"
+        ? resultPayload.results
+        : [];
+    const operationCodes = opResults.map((op) =>
+      op.type === "opInner" ? op.tr.type : op.type,
+    );
 
     return {
       transaction: transactionCode,

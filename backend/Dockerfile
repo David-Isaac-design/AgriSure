@@ -2,7 +2,7 @@
 # Backend image for ephemeral preview environments (issue #264).
 # Multi-stage: build TS + Prisma client, ship a slim runtime.
 
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Prisma's postinstall hook runs `prisma generate`, which needs the schema.
@@ -11,7 +11,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=staging
 

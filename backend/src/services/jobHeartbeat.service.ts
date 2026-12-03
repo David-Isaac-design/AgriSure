@@ -246,18 +246,14 @@ export class JobHeartbeatService {
       const timeSinceExpected =
         now - hb.nextExpectedAt.getTime();
 
-      let status: "healthy" | "stale" | "failed" | "unknown" =
-        "unknown";
-
-      if (hb.status === "failed" || hb.failureCount > 0) {
-        status = "failed";
-      } else if (isOverdue && timeSinceExpected > HEARTBEAT_GRACE_PERIOD_MS) {
-        status = "failed"; // Treat overdue as failed for health status
-      } else if (timeSinceLastBeat > hb.intervalMs + HEARTBEAT_GRACE_PERIOD_MS) {
-        status = "stale";
-      } else {
-        status = "healthy";
-      }
+      const status: JobHealthStatus["status"] =
+        hb.status === "failed" || hb.failureCount > 0
+          ? "failed"
+          : isOverdue && timeSinceExpected > HEARTBEAT_GRACE_PERIOD_MS
+            ? "failed"
+            : timeSinceLastBeat > hb.intervalMs + HEARTBEAT_GRACE_PERIOD_MS
+              ? "stale"
+              : "healthy";
 
       const healthStatus: JobHealthStatus = {
         jobType: hb.jobType as JobType,
@@ -362,19 +358,15 @@ export class JobHeartbeatService {
     const timeSinceLastBeat = now - heartbeat.lastHeartbeat.getTime();
     const isOverdue = heartbeat.nextExpectedAt.getTime() < now;
 
-    let status: "healthy" | "stale" | "failed" | "unknown" = "unknown";
-    if (heartbeat.status === "failed" || heartbeat.failureCount > 0) {
-      status = "failed";
-    } else if (
-      isOverdue &&
-      now - heartbeat.nextExpectedAt.getTime() > HEARTBEAT_GRACE_PERIOD_MS
-    ) {
-      status = "failed"; // Treat overdue as failed
-    } else if (timeSinceLastBeat > heartbeat.intervalMs + HEARTBEAT_GRACE_PERIOD_MS) {
-      status = "stale";
-    } else {
-      status = "healthy";
-    }
+    const status: JobHealthStatus["status"] =
+      heartbeat.status === "failed" || heartbeat.failureCount > 0
+        ? "failed"
+        : isOverdue &&
+            now - heartbeat.nextExpectedAt.getTime() > HEARTBEAT_GRACE_PERIOD_MS
+          ? "failed"
+          : timeSinceLastBeat > heartbeat.intervalMs + HEARTBEAT_GRACE_PERIOD_MS
+            ? "stale"
+            : "healthy";
 
     return {
       jobType: heartbeat.jobType as JobType,

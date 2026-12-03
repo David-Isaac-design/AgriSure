@@ -70,11 +70,11 @@ describe('CoopHomeScreen', () => {
   it('shows Manager Actions banner only for MANAGER role', async () => {
     (cooperativeApiModule.cooperativeApi.getHome as jest.Mock).mockResolvedValue(managerData);
 
-    const { getByLabelText } = render(<CoopHomeScreen navigation={mockNav} route={mockRoute} />);
+    const { getByLabelText, getByText } = render(<CoopHomeScreen navigation={mockNav} route={mockRoute} />);
 
     await waitFor(() => {
       expect(getByLabelText('Manager actions area')).toBeTruthy();
-      expect(getByLabelText('Post announcement')).toBeTruthy();
+      expect(getByText('Manager Actions')).toBeTruthy();
     });
   });
 

@@ -52,6 +52,89 @@
       "tradeStatus": "CREATED"
     },
     {
+      "name": "TradeAmendmentProposed",
+      "rustStruct": "TradeAmendmentProposedEvent",
+      "topics": [
+        "AMDPRP"
+      ],
+      "fields": [
+        {
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "name": "expires_at",
+          "type": "Option<u64>"
+        }
+      ]
+    },
+    {
+      "name": "TradeAmendmentAccepted",
+      "rustStruct": "TradeAmendmentAcceptedEvent",
+      "topics": [
+        "AMDACC"
+      ],
+      "fields": [
+        {
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "name": "acceptor",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "name": "expires_at",
+          "type": "Option<u64>"
+        }
+      ]
+    },
+    {
+      "name": "TradeAmendmentWithdrawn",
+      "rustStruct": "TradeAmendmentWithdrawnEvent",
+      "topics": [
+        "AMDWDR"
+      ],
+      "fields": [
+        {
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ]
+    },
+    {
       "name": "TradeFunded",
       "rustStruct": "TradeFundedEvent",
       "topics": [
@@ -111,6 +194,24 @@
           "type": "Address"
         }
       ]
+    },
+    {
+      "name": "TradeCancelledBySeller",
+      "rustStruct": "TradeCancelledBySellerEvent",
+      "topics": [
+        "TCNBSL"
+      ],
+      "fields": [
+        {
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "name": "seller",
+          "type": "Address"
+        }
+      ],
+      "tradeStatus": "CANCELLED"
     },
     {
       "name": "ContractUpgraded",

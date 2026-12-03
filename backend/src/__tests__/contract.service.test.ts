@@ -7,7 +7,7 @@ import {
 } from "../services/contract.service";
 
 // Valid ScVal mock for simulateTransaction responses
-const mockScVal = xdr.ScVal.scvU64(new xdr.Uint64(7));
+const mockScVal = xdr.ScVal.scvU64(xdr.Uint64(7n));
 
 describe("ContractService network resilience", () => {
   const buyerAddress = "GA5PYVIXJTWWTZESUAGD6LYGD4CNZ2XWBCRUDGU6MCHB2CBK6UGO77ZN";
@@ -40,6 +40,7 @@ describe("ContractService network resilience", () => {
 
   beforeEach(() => {
     __setRetrySleepForTests(sleepMock);
+    jest.spyOn(Math, "random").mockReturnValue(1);
   });
 
   afterEach(() => {
@@ -71,7 +72,7 @@ describe("ContractService network resilience", () => {
 
     expect(result.tradeId).toBe("77");
     expect((server as any).simulateTransaction).toHaveBeenCalledTimes(2);
-    expect(sleepMock).toHaveBeenCalledWith(1000);
+    expect(sleepMock).toHaveBeenCalledWith(200);
   });
 
   it("retries prepareTransaction on rate limiting", async () => {
@@ -90,7 +91,7 @@ describe("ContractService network resilience", () => {
 
     expect(result.unsignedXdr).toEqual(expect.any(String));
     expect((server as any).prepareTransaction).toHaveBeenCalledTimes(2);
-    expect(sleepMock).toHaveBeenCalledWith(1000);
+    expect(sleepMock).toHaveBeenCalledWith(200);
   });
 
   it("does not retry non-retryable Soroban client errors", async () => {
@@ -123,9 +124,9 @@ describe("ContractService network resilience", () => {
       }),
     ).rejects.toEqual(expect.objectContaining({ response: { status: 500 } }));
     expect((server as any).prepareTransaction).toHaveBeenCalledTimes(4);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
-    expect(sleepMock).toHaveBeenNthCalledWith(3, 4000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
+    expect(sleepMock).toHaveBeenNthCalledWith(3, 800);
   });
 });
 
@@ -160,6 +161,7 @@ describe("ContractService XDR builders", () => {
 
   beforeEach(() => {
     __setRetrySleepForTests(jest.fn().mockResolvedValue(undefined));
+    jest.spyOn(Math, "random").mockReturnValue(1);
   });
 
   afterEach(() => {

@@ -1,117 +1,72 @@
-import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 import { AppNavigator } from './AppNavigator';
 import * as useDeepLinkHook from '../hooks/useDeepLink';
 
-// Mock React Navigation
+const mockRegisteredRoutes: string[] = [];
 jest.mock('@react-navigation/native', () => ({
   NavigationContainer: ({ children }: any) => children,
-  useFocusEffect: jest.fn(),
-  useNavigation: jest.fn(),
 }));
-
 jest.mock('@react-navigation/stack', () => ({
   createStackNavigator: () => ({
-    Navigator: ({ children, initialRouteName, screenOptions }: any) => children,
-    Screen: ({ name, component: Component }: any) => <Component name={name} />,
+    Navigator: ({ children }: any) => children,
+    Screen: ({ name }: any) => {
+      mockRegisteredRoutes.push(name);
+      return null;
+    },
   }),
 }));
-
-// Mock screens
 jest.mock('../screens/WalletConnectScreen', () => 'WalletConnectScreen');
 jest.mock('../screens/TradeListScreen', () => 'TradeListScreen');
+jest.mock('../screens/OnboardingScreen', () => 'OnboardingScreen');
 jest.mock('../screens/TradeDetailScreen', () => 'TradeDetailScreen');
 jest.mock('../screens/DisputeDetailScreen', () => 'DisputeDetailScreen');
 jest.mock('../screens/CreateTradeScreen', () => 'CreateTradeScreen');
+jest.mock('../screens/MarketplaceScreen', () => 'MarketplaceScreen');
+jest.mock('../screens/ListingDetailScreen', () => 'ListingDetailScreen');
+jest.mock('../screens/CreateListingScreen', () => 'CreateListingScreen');
+jest.mock('../screens/DriverHomeScreen', () => 'DriverHomeScreen');
+jest.mock('../screens/DriverAttestationScreen', () => 'DriverAttestationScreen');
 jest.mock('../screens/EvidenceCaptureScreen', () => 'EvidenceCaptureScreen');
 jest.mock('../screens/VaultDashboard', () => 'VaultDashboard');
 jest.mock('../screens/AdminStreamsOverviewScreen', () => 'AdminStreamsOverviewScreen');
 jest.mock('../screens/AdminTradesBatchScreen', () => 'AdminTradesBatchScreen');
 jest.mock('../screens/AdminContractScreen', () => 'AdminContractScreen');
 jest.mock('../screens/AdminFeaturesScreen', () => 'AdminFeaturesScreen');
-
-// Mock useDeepLink
-jest.mock('../hooks/useDeepLink', () => ({
-  useDeepLink: jest.fn(),
-}));
+jest.mock('../screens/AdminActionSuccessScreen', () => 'AdminActionSuccessScreen');
+jest.mock('../screens/CoopHomeScreen', () => 'CoopHomeScreen');
+jest.mock('../screens/MediatorDisputeListScreen', () => 'MediatorDisputeListScreen');
+jest.mock('../screens/MediatorDisputeReviewScreen', () => 'MediatorDisputeReviewScreen');
+jest.mock('../screens/ProfileScreen', () => 'ProfileScreen');
+jest.mock('../screens/TrustScoreScreen', () => 'TrustScoreScreen');
+jest.mock('../screens/LeaveReviewScreen', () => 'LeaveReviewScreen');
+jest.mock('../screens/SecuritySettingsScreen', () => 'SecuritySettingsScreen');
+jest.mock('../hooks/useDeepLink', () => ({ useDeepLink: jest.fn() }));
 
 describe('AppNavigator', () => {
+  const handleUrl = jest.fn();
+  const resumePendingDeepLink = jest.fn();
+
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRegisteredRoutes.length = 0;
+    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({ handleUrl, resumePendingDeepLink });
   });
 
-  it('should render with authenticated user', () => {
-    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({
-      pendingDeepLink: null,
-      handleDeepLink: jest.fn(),
-      navigateToDeepLink: jest.fn(),
-    });
+  it.each([true, false])('renders the navigation stack for authenticated=%s', (isAuthenticated) => {
+    render(<AppNavigator isAuthenticated={isAuthenticated} />);
 
-    const { toJSON } = render(<AppNavigator isAuthenticated={true} />);
-
-    expect(toJSON()).toBeTruthy();
+    expect(mockRegisteredRoutes).toEqual(expect.arrayContaining([
+      'WalletConnect', 'TradeDetail', 'Marketplace', 'DriverHome', 'TrustScore',
+    ]));
   });
 
-  it('should render with unauthenticated user', () => {
-    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({
-      pendingDeepLink: null,
-      handleDeepLink: jest.fn(),
-      navigateToDeepLink: jest.fn(),
-    });
-
-    const { toJSON } = render(<AppNavigator isAuthenticated={false} />);
-
-    expect(toJSON()).toBeTruthy();
+  it('resumes a parked deep link after authentication', async () => {
+    render(<AppNavigator isAuthenticated />);
+    await waitFor(() => expect(resumePendingDeepLink).toHaveBeenCalled());
   });
 
-  it('should handle trade deep link', () => {
-    const handleDeepLinkMock = jest.fn();
-    const pendingDeepLink = {
-      screen: 'TradeDetail',
-      params: { id: 'trade-123' },
-    };
-
-    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({
-      pendingDeepLink,
-      handleDeepLink: handleDeepLinkMock,
-      navigateToDeepLink: jest.fn(),
-    });
-
-    render(<AppNavigator isAuthenticated={true} />);
-
-    expect(handleDeepLinkMock).toHaveBeenCalled();
-  });
-
-  it('should handle dispute deep link', () => {
-    const handleDeepLinkMock = jest.fn();
-    const pendingDeepLink = {
-      screen: 'DisputeDetail',
-      params: { id: 'dispute-456' },
-    };
-
-    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({
-      pendingDeepLink,
-      handleDeepLink: handleDeepLinkMock,
-      navigateToDeepLink: jest.fn(),
-    });
-
-    render(<AppNavigator isAuthenticated={true} />);
-
-    expect(handleDeepLinkMock).toHaveBeenCalled();
-  });
-
-  it('should render all screens in stack', () => {
-    (useDeepLinkHook.useDeepLink as jest.Mock).mockReturnValue({
-      pendingDeepLink: null,
-      handleDeepLink: jest.fn(),
-      navigateToDeepLink: jest.fn(),
-    });
-
-    const { getByText } = render(<AppNavigator isAuthenticated={true} />);
-
-    // All screens should be rendered
-    expect(getByText('TradeListScreen')).toBeTruthy();
-    expect(getByText('TradeDetailScreen')).toBeTruthy();
-    expect(getByText('DisputeDetailScreen')).toBeTruthy();
+  it('registers initial and warm-start URL handlers', async () => {
+    render(<AppNavigator isAuthenticated={false} />);
+    await waitFor(() => expect(handleUrl).toHaveBeenCalledTimes(1));
   });
 });

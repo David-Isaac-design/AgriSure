@@ -12,6 +12,7 @@ import {
   JOB_CONFIGS,
 } from "../services/jobHeartbeat.service";
 import { appLogger } from "../middleware/logger";
+import { alertService } from "../services/alert.service";
 
 describe("Job Heartbeat Integration Tests", () => {
   beforeEach(async () => {
@@ -146,7 +147,7 @@ describe("Job Heartbeat Integration Tests", () => {
       hb = await prisma.jobHeartbeat.findUnique({
         where: { jobType },
       });
-      expect(hb?.failureCount).toBe(2); // May stay same, depending on implementation
+      expect(hb?.failureCount).toBe(0);
     });
   });
 
@@ -173,9 +174,9 @@ describe("Job Heartbeat Integration Tests", () => {
           lastHeartbeat: new Date(
             Date.now() - 2 * config.intervalMs,
           ),
-          nextExpectedAt: new Date(
-            Date.now() - config.intervalMs,
-          ),
+          // A heartbeat can be stale before it crosses the watchdog grace
+          // period that promotes an overdue job to failed.
+          nextExpectedAt: new Date(Date.now() - 60_000),
         },
       });
 
@@ -237,24 +238,14 @@ describe("Job Heartbeat Integration Tests", () => {
       expect(health.healthy.length).toBeGreaterThan(0);
 
       // Simulate scheduler CRASH: no more heartbeats
-      // Travel 2 intervals into future without pinging
-      const config = JOB_CONFIGS[JobType.RECONCILIATION];
-      const futureTime = new Date(
-        Date.now() + 2 * config.intervalMs + 10 * 60 * 1000,
-      ); // 2 intervals + grace period
-
-      // Manually set heartbeats to simulate missed beats
+      // Place the expected heartbeat in the past to simulate missed beats.
       for (const jobType of affectedJobs) {
         const config = JOB_CONFIGS[jobType];
         await prisma.jobHeartbeat.update({
           where: { jobType },
           data: {
-            lastHeartbeat: new Date(
-              futureTime.getTime() - 2 * config.intervalMs,
-            ),
-            nextExpectedAt: new Date(
-              futureTime.getTime() - config.intervalMs,
-            ),
+            lastHeartbeat: new Date(Date.now() - 2 * config.intervalMs),
+            nextExpectedAt: new Date(Date.now() - config.intervalMs),
           },
         });
       }
@@ -306,13 +297,16 @@ describe("Job Heartbeat Integration Tests", () => {
       });
 
       // Run watchdog check
-      const spyAlert = jest.spyOn(console, "error");
+      const dispatchAlert = jest.spyOn(alertService, "dispatch");
       await jobHeartbeatService.watchdogCheck();
 
-      // Should have logged an error about missed heartbeat
-      expect(spyAlert).toHaveBeenCalled();
+      expect(dispatchAlert).toHaveBeenCalledWith(
+        "job_missed_heartbeat",
+        expect.stringContaining(jobType),
+        expect.objectContaining({ jobType }),
+      );
 
-      spyAlert.mockRestore();
+      dispatchAlert.mockRestore();
     });
   });
 

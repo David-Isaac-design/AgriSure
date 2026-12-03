@@ -16,7 +16,7 @@ export class SorobanAdminService {
     try {
       adminKeypair = Keypair.fromSecret(env.ADMIN_SECRET_KEY);
     } catch (err) {
-      throw new Error("Invalid ADMIN_SECRET_KEY configuration.");
+      throw new Error("Invalid ADMIN_SECRET_KEY configuration.", { cause: err });
     }
 
     const networkPassphrase = env.STELLAR_NETWORK === "mainnet"
@@ -27,7 +27,7 @@ export class SorobanAdminService {
     try {
       tx = TransactionBuilder.fromXDR(unsignedTxXdr, networkPassphrase) as Transaction;
     } catch (err) {
-      throw new Error("Invalid unsigned transaction XDR.");
+      throw new Error("Invalid unsigned transaction XDR.", { cause: err });
     }
 
     tx.sign(adminKeypair);

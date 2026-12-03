@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { isValidStellarAddress, isValidStellarMemo } from './stellar';
 
 // Well-known valid StrKey values used across the Stellar ecosystem.
-const VALID_G = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF5';
-const VALID_C = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
-const VALID_M = 'MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+const VALID_G = Keypair.random().publicKey();
+const VALID_C = StrKey.encodeContract(new Uint8Array(32).fill(1));
+const VALID_M = StrKey.encodeMed25519PublicKey(new Uint8Array(40).fill(1));
 
 describe('isValidStellarAddress', () => {
   it('accepts G- (ed25519 public key) addresses', () => {

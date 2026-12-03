@@ -73,13 +73,13 @@ describe("Notification preferences route", () => {
     const res = await request(app)
       .put("/notifications/preferences")
       .set("Authorization", `Bearer ${token}`)
-      .send({ trade_funded: ["push"] });
+      .send({ preferences: { trade_funded: ["push"] } });
 
     expect(res.status).toBe(200);
     expect(mockPrisma.notificationPreference.upsert).toHaveBeenCalledWith({
       where: { userAddress },
-      create: { userAddress, preferences: { trade_funded: ["push"] } },
-      update: { preferences: { trade_funded: ["push"] } },
+      create: { userAddress, preferences: { trade_funded: ["push"] }, locale: "en" },
+      update: { preferences: { trade_funded: ["push"] }, locale: "en" },
     });
     expect(res.body.preferences).toEqual({ trade_funded: ["push"] });
   });
@@ -98,7 +98,7 @@ describe("Notification preferences route", () => {
     const res = await request(app)
       .put("/notifications/preferences")
       .set("Authorization", `Bearer ${token}`)
-      .send({ trade_funded: ["push"] });
+      .send({ preferences: { trade_funded: ["push"] } });
 
     expect(res.status).toBe(200);
     expect(res.body.preferences).toEqual({
@@ -111,10 +111,10 @@ describe("Notification preferences route", () => {
     const res = await request(app)
       .put("/notifications/preferences")
       .set("Authorization", `Bearer ${token}`)
-      .send({ trade_funded: ["sms"] });
+      .send({ preferences: { trade_funded: ["sms"] } });
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/invalid enum value/i);
+    expect(res.body.message).toMatch(/^preferences\.trade_funded\.0: Invalid option/i);
     expect(mockPrisma.notificationPreference.upsert).not.toHaveBeenCalled();
   });
 });

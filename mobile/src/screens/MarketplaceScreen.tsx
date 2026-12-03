@@ -281,8 +281,7 @@ export default function MarketplaceScreen({ navigation }: Props) {
           illustration={<Text style={styles.emptyIllustration}>🔍</Text>}
           heading="No listings yet"
           message="No listings match your search or filters."
-          ctaLabel="Clear filters"
-          onCtaPress={clearFilters}
+          action={{ label: 'Clear filters', onPress: clearFilters }}
           testID="empty-state-filtered"
         />
       );
@@ -292,8 +291,7 @@ export default function MarketplaceScreen({ navigation }: Props) {
         illustration={<Text style={styles.emptyIllustration}>🌾</Text>}
         heading="No listings yet"
         message="Be the first to post a listing on the marketplace."
-        ctaLabel="Post listing"
-        onCtaPress={() => navigation.navigate('CreateListing')}
+        action={{ label: 'Post listing', onPress: () => navigation.navigate('CreateListing') }}
         testID="empty-state-default"
       />
     );
@@ -385,7 +383,7 @@ export default function MarketplaceScreen({ navigation }: Props) {
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={isLoadingMore ? <ActivityIndicator style={styles.footer} /> : null}
+          ListFooterComponent={isLoadingMore ? <ActivityIndicator style={styles.footer} /> : undefined}
         />
       )}
 

@@ -21,6 +21,7 @@ type TradeContextType = {
   setStep: (s: number) => void;
   data: TradeData;
   update: (partial: Partial<TradeData>) => void;
+  restoreDraft: (draft: Record<string, unknown>) => void;
 };
 
 const defaults: TradeData = {
@@ -40,19 +41,43 @@ const TradeContext = createContext<TradeContextType>({} as TradeContextType);
 
 const STORAGE_KEY = "amana:draft-trade";
 
-export function TradeProvider({ children }: { children: React.ReactNode }) {
+function readStoredDraft(): { data?: Partial<TradeData>; step?: number } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object"
+      ? (parsed as { data?: Partial<TradeData>; step?: number })
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function TradeProvider({
+  children,
+  initialValues = {},
+}: {
+  children: React.ReactNode;
+  initialValues?: Record<string, string>;
+}) {
   const [step, setStep] = useState(1);
   const [data, setData] = useState<TradeData>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return { ...defaults, ...parsed.data } as TradeData;
-        }
-      } catch {}
-    }
-    return defaults;
+    const stored = readStoredDraft();
+    if (stored?.data) return { ...defaults, ...stored.data };
+
+    return {
+      ...defaults,
+      commodity: initialValues.commodity ?? defaults.commodity,
+      quantity: initialValues.quantity ?? defaults.quantity,
+      unit: initialValues.unit ?? defaults.unit,
+      pricePerUnit:
+        initialValues.pricePerUnit ?? initialValues.price ?? defaults.pricePerUnit,
+      sellerAddress:
+        initialValues.sellerAddress ??
+        (initialValues.seller?.startsWith("G") ? initialValues.seller : defaults.sellerAddress),
+    };
   });
 
   // Persist draft locally — survives refresh/restart, replays via offline queue
@@ -64,20 +89,27 @@ export function TradeProvider({ children }: { children: React.ReactNode }) {
 
   // Restore step on mount
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.step) setStep(parsed.step);
-      }
-    } catch {}
+    const stored = readStoredDraft();
+    if (stored?.step && stored.step >= 1 && stored.step <= 3) {
+      setStep(stored.step);
+    }
   }, []);
 
   const update = (partial: Partial<TradeData>) =>
     setData((prev) => ({ ...prev, ...partial }));
 
+  const restoreDraft = (draft: Record<string, unknown>) => {
+    const candidate = draft.data && typeof draft.data === "object"
+      ? draft.data as Partial<TradeData>
+      : draft as Partial<TradeData>;
+    setData({ ...defaults, ...candidate });
+    if (typeof draft.step === "number" && draft.step >= 1 && draft.step <= 3) {
+      setStep(draft.step);
+    }
+  };
+
   return (
-    <TradeContext.Provider value={{ step, setStep, data, update }}>
+    <TradeContext.Provider value={{ step, setStep, data, update, restoreDraft }}>
       {children}
     </TradeContext.Provider>
   );

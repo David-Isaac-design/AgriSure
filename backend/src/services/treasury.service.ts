@@ -5,6 +5,11 @@ import { env } from "../config/env";
 import { appLogger } from "../middleware/logger";
 import { isMediatorAddress } from "../lib/accessControl";
 import { prisma as defaultPrisma } from "../lib/db";
+import {
+  formatStroopsToDecimal,
+  parseDecimalToStroops,
+  sumDecimalStrings,
+} from "../lib/money";
 
 export interface FeeLedgerEntry {
   eventId: string;
@@ -135,9 +140,7 @@ export class TreasuryService {
       return at >= from && at <= to;
     });
 
-    const totalFees = entries
-      .reduce((sum, entry) => sum + Number(entry.amount), 0)
-      .toString();
+    const totalFees = sumDecimalStrings(entries.map((entry) => entry.amount));
 
     return {
       period: { from: params.from, to: params.to },
@@ -157,19 +160,20 @@ export class TreasuryService {
       asset,
     );
 
-    const ledgerTotal = Array.from(this.feeLedger.values())
+    const ledgerTotal = sumDecimalStrings(Array.from(this.feeLedger.values())
       .filter((entry) => entry.asset === asset)
-      .reduce((sum, entry) => sum + Number(entry.amount), 0)
-      .toString();
+      .map((entry) => entry.amount));
 
-    const difference = (Number(ledgerTotal) - Number(accruedFees)).toString();
+    const differenceStroops =
+      parseDecimalToStroops(ledgerTotal) - parseDecimalToStroops(accruedFees);
+    const difference = formatStroopsToDecimal(differenceStroops);
 
     return {
       asset,
       ledgerTotal,
       accruedFees,
       difference,
-      reconciled: difference === "0",
+      reconciled: differenceStroops === 0n,
     };
   }
 

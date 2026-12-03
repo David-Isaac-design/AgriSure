@@ -1,11 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
 import { createHealthDetailRouter } from "../routes/health.detail.routes";
-import { HealthService } from "../services/health.service";
+const mockPerformHealthCheck = jest.fn();
 
-vi.mock("../services/health.service");
-vi.mock("../middleware/logger", () => ({ appLogger: { info: vi.fn(), error: vi.fn() } }));
+jest.mock("../services/health.service", () => ({
+    HealthService: jest.fn().mockImplementation(() => ({
+        performHealthCheck: mockPerformHealthCheck,
+    })),
+}));
 
 const upCheck = (latency = 5) => ({ status: "up" as const, message: "ok", responseTime: latency });
 const downCheck = (msg = "timeout") => ({ status: "down" as const, message: msg, responseTime: 5000 });
@@ -37,11 +39,11 @@ function buildApp() {
 
 describe("GET /health/detail (#729)", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
     });
 
     it("returns 200 with per-service status and latency when all healthy", async () => {
-        vi.mocked(HealthService.prototype.performHealthCheck).mockResolvedValue(makeHealthResult());
+        mockPerformHealthCheck.mockResolvedValue(makeHealthResult());
 
         const res = await request(buildApp()).get("/health/detail");
 
@@ -52,7 +54,7 @@ describe("GET /health/detail (#729)", () => {
     });
 
     it("returns 200 with degraded status when one service is down", async () => {
-        vi.mocked(HealthService.prototype.performHealthCheck).mockResolvedValue(
+        mockPerformHealthCheck.mockResolvedValue(
             makeHealthResult({
                 status: "degraded",
                 checks: {
@@ -75,7 +77,7 @@ describe("GET /health/detail (#729)", () => {
     });
 
     it("returns 503 when all services are down (unhealthy)", async () => {
-        vi.mocked(HealthService.prototype.performHealthCheck).mockResolvedValue(
+        mockPerformHealthCheck.mockResolvedValue(
             makeHealthResult({
                 status: "unhealthy",
                 checks: {
@@ -96,7 +98,7 @@ describe("GET /health/detail (#729)", () => {
     });
 
     it("does not include error field for healthy services", async () => {
-        vi.mocked(HealthService.prototype.performHealthCheck).mockResolvedValue(makeHealthResult());
+        mockPerformHealthCheck.mockResolvedValue(makeHealthResult());
 
         const res = await request(buildApp()).get("/health/detail");
 
@@ -104,7 +106,7 @@ describe("GET /health/detail (#729)", () => {
     });
 
     it("returns 503 with error field when performHealthCheck throws", async () => {
-        vi.mocked(HealthService.prototype.performHealthCheck).mockRejectedValue(new Error("unexpected"));
+        mockPerformHealthCheck.mockRejectedValue(new Error("unexpected"));
 
         const res = await request(buildApp()).get("/health/detail");
 

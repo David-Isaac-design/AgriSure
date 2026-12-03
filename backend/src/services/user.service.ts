@@ -5,7 +5,14 @@ import { AppError, ErrorCode } from "../errors/errorCodes";
 import { normalizePhoneE164 } from "../validators/phone.validators";
 import { sendSms } from "./smsService";
 import { StrKey } from "@stellar/stellar-sdk";
-import { createHmac, randomInt, timingSafeEqual } from "crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from "crypto";
 
 /**
  * Phone verification via OTP.
@@ -54,8 +61,8 @@ function hashOtp(address: string, code: string): string {
 
 function encryptPhone(phone: string): string {
   const key = getPhoneEncryptionKey();
-  const iv = require('crypto').randomBytes(12) as Buffer;
-  const cipher = require('crypto').createCipheriv('aes-256-gcm', key, iv);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
   const encrypted = Buffer.concat([cipher.update(phone, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
@@ -64,7 +71,7 @@ function encryptPhone(phone: string): string {
 function decryptPhone(payload: string): string {
   const [ivHex, tagHex, dataHex] = payload.split(':');
   const key = getPhoneEncryptionKey();
-  const decipher = require('crypto').createDecipheriv(
+  const decipher = createDecipheriv(
     'aes-256-gcm',
     key,
     Buffer.from(ivHex, 'hex'),

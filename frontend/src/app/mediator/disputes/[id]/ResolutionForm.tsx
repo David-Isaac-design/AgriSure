@@ -108,6 +108,7 @@ export default function ResolutionForm({
   const [customBuyerBps, setCustomBuyerBps] = useState<number>(lossRatioBps);
   const [rationale, setRationale] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const buyerBps =
     outcome === 'loss_ratio'
@@ -128,6 +129,7 @@ export default function ResolutionForm({
     event.preventDefault();
     if (!canSubmit) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await onSubmit?.({
         disputeId,
@@ -136,6 +138,12 @@ export default function ResolutionForm({
         rationale: rationale.trim(),
         preview,
       });
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to submit the resolution. Please try again.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -208,6 +216,7 @@ export default function ResolutionForm({
       >
         {submitting ? 'Submitting…' : 'Sign resolution'}
       </button>
+      {submitError && <p role="alert">{submitError}</p>}
     </form>
   );
 }

@@ -31,6 +31,13 @@ function isRecorderSupported(): boolean {
 }
 
 async function computeSha256(file: File): Promise<string> {
+  if (
+    typeof file.arrayBuffer !== "function" ||
+    typeof crypto === "undefined" ||
+    !crypto.subtle
+  ) {
+    return "";
+  }
   const buffer = await file.arrayBuffer();
   const digest = await crypto.subtle.digest('SHA-256', buffer);
   return Array.from(new Uint8Array(digest))
@@ -56,7 +63,8 @@ export const ProofOfDeliveryRecorder: React.FC<ProofOfDeliveryRecorderProps> = (
   onUpload,
   uploadFile,
 }) => {
-  const supported = useMemo(isRecorderSupported, []);
+  const supported = useMemo(() => isRecorderSupported(), []);
+  const fileInputId = React.useId();
 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [recording, setRecording] = useState(false);
@@ -122,7 +130,12 @@ export const ProofOfDeliveryRecorder: React.FC<ProofOfDeliveryRecorderProps> = (
       setStream(mediaStream);
       if (liveVideoRef.current) {
         liveVideoRef.current.srcObject = mediaStream;
-        await liveVideoRef.current.play().catch(() => undefined);
+        try {
+          const playback = liveVideoRef.current.play();
+          if (playback) await playback.catch(() => undefined);
+        } catch {
+          // Camera recording should continue when preview playback is unavailable.
+        }
       }
 
       const mimeType = pickMimeType();
@@ -243,7 +256,9 @@ export const ProofOfDeliveryRecorder: React.FC<ProofOfDeliveryRecorderProps> = (
       {!supported && (
         <div className="proof-of-delivery-recorder__fallback">
           <p>In-browser recording is not supported on this device. Please upload a video file.</p>
+          <label htmlFor={fileInputId}>Upload video</label>
           <input
+            id={fileInputId}
             type="file"
             accept="video/*"
             capture="environment"
@@ -280,7 +295,7 @@ export const ProofOfDeliveryRecorder: React.FC<ProofOfDeliveryRecorderProps> = (
               </button>
             )}
             {recording && (
-              <button type="button" onClick={stopRecording}>
+              <button type="button" onClick={stopRecording} aria-label="Stop recording">
                 Stop ({Math.max(0, maxDurationSeconds - elapsed)}s)
               </button>
             )}

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -120,7 +119,7 @@ function AnnouncementCard({ item }: { item: CoopAnnouncement }) {
   );
 }
 
-export default function CoopHomeScreen({ route, navigation }: Props) {
+export default function CoopHomeScreen({ route }: Props) {
   const { coopId } = route.params;
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<CoopHomeData | null>(null);
@@ -192,34 +191,20 @@ export default function CoopHomeScreen({ route, navigation }: Props) {
         <StatCard
           label="Active Trades"
           value={data.stats.activeTrades}
-          onPress={() => navigation.navigate('CoopTrades', { coopId })}
         />
         <StatCard
-          label="In Escrow (cNGN)"
-          value={data.stats.totalEscrowCngn.toLocaleString()}
-          onPress={() => navigation.navigate('CoopEscrow', { coopId })}
+          label="Total volume (USDC)"
+          value={data.stats.totalVolumeUsdc.toLocaleString()}
         />
         <StatCard
           label="Members"
           value={data.stats.memberCount}
-          onPress={() => navigation.navigate('CoopMembers', { coopId })}
-        />
-      </View>
-
-      <View style={styles.statsRow}>
-        <StatCard
-          label="Open Disputes"
-          value={data.stats.openDisputes}
-          onPress={() => navigation.navigate('CoopDisputes', { coopId })}
         />
       </View>
 
       {isManager && (
         <View style={styles.managerBanner} accessibilityLabel="Manager actions area">
           <Text style={styles.managerBannerText}>Manager Actions</Text>
-          <TouchableOpacity style={styles.managerButton} accessibilityLabel="Post announcement">
-            <Text style={styles.managerButtonText}>+ Post Announcement</Text>
-          </TouchableOpacity>
         </View>
       )}
 

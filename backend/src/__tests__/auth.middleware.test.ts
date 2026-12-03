@@ -132,7 +132,7 @@ describe("authMiddleware — wrong claims", () => {
       .get("/protected")
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(401);
-    expect(res.body.error).toMatch(/jti/);
+    expect(res.body.message).toMatch(/jti/);
   });
 
   it("rejects token where nbf is in the future", async () => {
@@ -145,7 +145,7 @@ describe("authMiddleware — wrong claims", () => {
       .get("/protected")
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(401);
-    expect(res.body.error).toMatch(/not yet valid/);
+    expect(res.body.message).toMatch(/not yet valid/);
   });
 
   it("rejects an expired token", async () => {
@@ -170,7 +170,7 @@ describe("authMiddleware — revocation", () => {
       .get("/protected")
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(401);
-    expect(res.body.error).toMatch(/revoked/);
+    expect(res.body.message).toMatch(/revoked/);
   });
 
   it("calls isTokenRevoked with the jti from the token", async () => {

@@ -19,8 +19,8 @@ import {
   sumDecimalStrings,
 } from "../money";
 
-/** 2^53 stroops — the first amount a JS number can no longer hold exactly. */
-const UNSAFE_STROOPS = MAX_SAFE_STROOPS + 1n;
+/** First stroop amount above Number.MAX_SAFE_INTEGER that cannot be represented exactly. */
+const UNSAFE_STROOPS = MAX_SAFE_STROOPS + 2n;
 const UNSAFE_DECIMAL = formatStroopsToDecimal(UNSAFE_STROOPS);
 
 describe("parseDecimalToStroops", () => {

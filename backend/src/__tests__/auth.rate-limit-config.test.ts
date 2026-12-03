@@ -19,21 +19,6 @@ jest.mock('../lib/rateLimit', () => ({
   createIpRateLimiter: (preset: unknown) => mockCreateIpRateLimiter(preset),
 }));
 
-jest.mock(
-  'zod',
-  () => ({
-    z: {
-      object: () => ({
-        parse: (value: any) => value,
-      }),
-      string: () => ({
-        refine: () => ({}),
-      }),
-    },
-  }),
-  { virtual: true },
-);
-
 jest.mock('../services/auth.service', () => ({
   AuthService: {
     generateChallenge: jest.fn(),

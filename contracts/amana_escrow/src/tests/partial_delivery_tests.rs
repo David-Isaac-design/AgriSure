@@ -345,7 +345,6 @@ mod partial_delivery_tests {
     }
 
     #[test]
-    #[should_panic(expected = "Partial delivery pending; accept or escalate it instead")]
     fn test_expiry_refund_blocked_while_partial_delivery_pending() {
         let ctx = Ctx::new();
         let client = ctx.client();
@@ -354,7 +353,11 @@ mod partial_delivery_tests {
 
         let deadline = client.get_trade(&trade_id).expires_at.unwrap();
         ctx.env.ledger().with_mut(|l| l.timestamp = deadline + 1);
-        client.claim_expiry_refund(&trade_id, &ctx.buyer);
+        let balance_before = ctx.token().balance(&ctx.contract_id);
+        assert!(client.try_claim_expiry_refund(&trade_id, &ctx.buyer).is_err());
+        assert_eq!(ctx.token().balance(&ctx.contract_id), balance_before);
+        assert_eq!(client.get_trade(&trade_id).status, TradeStatus::Funded);
+        assert!(client.get_partial_delivery(&trade_id).is_some());
     }
 
     // -----------------------------------------------------------------------

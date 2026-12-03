@@ -28,6 +28,7 @@ process.env.AMANA_ESCROW_CONTRACT_ID = process.env.AMANA_ESCROW_CONTRACT_ID ?? '
 process.env.USDC_CONTRACT_ID = process.env.USDC_CONTRACT_ID ?? 'test-usdc-contract';
 process.env.ADMIN_SECRET_KEY = process.env.ADMIN_SECRET_KEY ?? 'test-admin-secret-key-value';
 
+async function main(): Promise<void> {
 const { envSchema, SECRET_ENV_KEYS, getEnvSpecificIssues } = await import(
   '../src/config/env'
 );
@@ -78,11 +79,8 @@ function validateExamples(): void {
     // 2. Every REQUIRED (no-default, non-optional) schema key must be
     //    documented in each example. Optional keys may be omitted.
     for (const name of schemaKeys) {
-      const shape = (envSchema.shape as Record<string, unknown>)[name];
-      const isDefaulted =
-        typeof (shape as any)?._def?.defaultValue !== undefined;
-      const isOptional = (shape as any)?._def?.typeName === 'ZodOptional';
-      if (!isDefaulted && !isOptional && !fileKeys.has(name)) {
+      const shape = envSchema.shape[name as keyof typeof envSchema.shape];
+      if (!shape.safeParse(undefined).success && !fileKeys.has(name)) {
         console.error(`❌ [${file}] Missing required env var: ${name}`);
         hasError = true;
       }
@@ -123,4 +121,10 @@ function validateExamples(): void {
   process.exit(0);
 }
 
-void validateExamples();
+validateExamples();
+}
+
+void main().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

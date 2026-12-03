@@ -423,3 +423,23 @@ describe('env config — config fingerprint', () => {
     expect(Object.keys(fp)).not.toContain('SOME_UNDEFINED_VAR');
   });
 });
+
+
+describe('optional integration settings', () => {
+  it('accepts blank integration endpoints from example env files', () => {
+    expect(parseEnv({ ...VALID_BASE, PRICE_FEED_API_URL: '', SMS_API_URL: '', APP_URL: '' }).success).toBe(true);
+  });
+  it.each([
+    ['PRICE_FEED_API_URL', 'invalid-url'],
+    ['SMS_API_URL', 'invalid-url'],
+    ['APP_URL', 'invalid-url'],
+    ['PRICE_FEED_CACHE_TTL_MS', '-1'],
+    ['PRICE_FEED_DEVIATION_THRESHOLD_PCT', '101'],
+    ['EVIDENCE_INTEGRATION_TESTS', 'yes'],
+  ])('rejects malformed %s', (key, value) => {
+    expect(parseEnv({ ...VALID_BASE, [key]: value }).success).toBe(false);
+  });
+  it.each(['PRICE_FEED_API_KEY', 'SMS_API_KEY'])('redacts %s', (key) => {
+    expect(redactEnvValue(key, 'private-integration-value')).toBe('***REDACTED***');
+  });
+});

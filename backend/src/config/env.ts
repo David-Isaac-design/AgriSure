@@ -22,6 +22,8 @@ export const SECRET_ENV_KEYS: ReadonlySet<string> = new Set([
   'PINATA_SECRET',
   'PINATA_JWT',
   'PINATA_API_KEY',
+  'PRICE_FEED_API_KEY',
+  'SMS_API_KEY',
 ]);
 
 /** Redact a raw env value if it corresponds to a secret key. */
@@ -66,6 +68,17 @@ export const envSchema = z.object({
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   API_PUBLIC_URL: z.string().url().optional(),
+
+  // Optional market-data and notification integrations. Blank example values
+  // mean the integration has not been configured.
+  PRICE_FEED_API_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  PRICE_FEED_API_KEY: z.string().optional(),
+  PRICE_FEED_CACHE_TTL_MS: z.coerce.number().int().positive().optional(),
+  PRICE_FEED_DEVIATION_THRESHOLD_PCT: z.coerce.number().min(0).max(100).optional(),
+  SMS_API_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  SMS_API_KEY: z.string().optional(),
+  APP_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  EVIDENCE_INTEGRATION_TESTS: z.enum(['0', '1']).optional(),
 
   // Stellar / Soroban
   STELLAR_NETWORK: z

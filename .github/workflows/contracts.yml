@@ -58,7 +58,7 @@ jobs:
 
       - name: Install Stellar CLI
         run: |
-          bash scripts/install-stellar-cli.sh
+          bash "$GITHUB_WORKSPACE/scripts/install-stellar-cli.sh"
 
       - name: Cache cargo
         uses: actions/cache@v6
@@ -175,7 +175,7 @@ jobs:
 
       - name: Install stellar-cli
         run: |
-          bash scripts/install-stellar-cli.sh
+          bash "$GITHUB_WORKSPACE/scripts/install-stellar-cli.sh"
 
       - name: Regenerate ABI and diff against snapshot
         run: |
@@ -240,7 +240,7 @@ jobs:
 
       - name: Install Stellar CLI
         run: |
-          bash scripts/install-stellar-cli.sh
+          bash "$GITHUB_WORKSPACE/scripts/install-stellar-cli.sh"
 
       - name: Cache cargo registry
         uses: actions/cache@v4

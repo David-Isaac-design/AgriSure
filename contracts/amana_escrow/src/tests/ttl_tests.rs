@@ -348,6 +348,7 @@ mod ttl_tests {
             &None,
         );
         client.deposit(&trade_id);
+        client.confirm_delivery(&trade_id);
         client.release_funds(&trade_id, &ctx.buyer);
 
         assert!(matches!(

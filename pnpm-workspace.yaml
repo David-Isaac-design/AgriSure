@@ -1,0 +1,2 @@
+allowBuilds:
+  '@pact-foundation/pact-core': true

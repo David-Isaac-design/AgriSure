@@ -27,6 +27,24 @@ const PATH_REF = /^[\w.-]+(?:\/[\w.@-]+)+\.\w+$/;
 const ENDPOINT_REF = /^@endpoint\s+(GET|POST|PUT|PATCH|DELETE)\s+(\/\S*)$/;
 const FLAG_REF = /^@flag\s+(--[a-z][\w-]*)$/;
 
+// Some guides are intentionally written from a component's working directory
+// (for example, "backend/src" or "contracts/amana_escrow"). Resolve those
+// short paths against the component roots used by the setup instructions.
+function referencedFileExists(span) {
+  const candidates = [resolve(ROOT, span)];
+  if (span.startsWith("src/")) {
+    candidates.push(resolve(ROOT, "backend", span));
+    candidates.push(resolve(ROOT, "contracts/amana_escrow", span));
+  } else if (span.startsWith("lib/")) {
+    candidates.push(resolve(ROOT, "backend/src", span));
+  } else if (span.startsWith("tests/")) {
+    candidates.push(resolve(ROOT, "contracts/amana_escrow", span));
+  } else if (span.startsWith("runbooks/")) {
+    candidates.push(resolve(ROOT, "docs", span));
+  }
+  return candidates.some(existsSync);
+}
+
 /** Recursively list files under dir with one of the given extensions. */
 function walk(dir, exts) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -103,7 +121,7 @@ for (const doc of docs) {
       continue;
     }
 
-    if (PATH_REF.test(span) && !existsSync(resolve(ROOT, span))) {
+    if (PATH_REF.test(span) && !referencedFileExists(span)) {
       const whitelisted = SKIP_REFS.some((entry) => entry.doc === doc && entry.ref === span);
       if (!whitelisted) problems.push(`${doc}: missing file ${span}`);
     }

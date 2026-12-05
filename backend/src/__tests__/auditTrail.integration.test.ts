@@ -1,6 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
+import { Keypair } from "@stellar/stellar-sdk";
 import { createAuditTrailRouter } from "../routes/auditTrail.routes";
 import {
     AuditTrailService,
@@ -11,9 +12,9 @@ import { AuthService } from "../services/auth.service";
 
 jest.spyOn(AuthService, "isTokenRevoked").mockResolvedValue(false);
 
-const BUYER = "GCBUYER0000000000000000000000000000000000000000000000000";
-const SELLER = "GCSELLER000000000000000000000000000000000000000000000000";
-const STRANGER = "GCSTRANGER00000000000000000000000000000000000000000000000";
+const BUYER = Keypair.random().publicKey();
+const SELLER = Keypair.random().publicKey();
+const STRANGER = Keypair.random().publicKey();
 const TRADE_ID = "trade-001";
 
 const JWT_SECRET = "test-secret-at-least-32-characters-long";
@@ -60,7 +61,15 @@ describe("Audit Trail Routes — GET /trades/:id/history", () => {
     beforeEach(() => {
         // Create a fresh mock for each test and inject it via the factory parameter
         mockGetTradeHistory = jest.fn();
-        const mockService = { getTradeHistory: mockGetTradeHistory } as unknown as AuditTrailService;
+        const mockService = {
+            getTradeHistory: mockGetTradeHistory,
+            getCanonicalPayload: jest.fn((tradeId: string, events: unknown[]) => ({
+                tradeId,
+                events,
+            })),
+            signPayload: jest.fn(),
+            verifyPayload: jest.fn(),
+        } as unknown as AuditTrailService;
 
         app = express();
         app.use(express.json());
@@ -75,7 +84,7 @@ describe("Audit Trail Routes — GET /trades/:id/history", () => {
         it("returns 401 when no Authorization header is provided", async () => {
             const res = await request(app).get(`/trades/${TRADE_ID}/history`);
             expect(res.status).toBe(401);
-            expect(res.body.error).toBe("Unauthorized");
+            expect(res.body.message).toBe("Missing Authorization header");
         });
 
         it("returns 401 for a malformed token", async () => {
@@ -268,14 +277,14 @@ describe("Audit Trail Routes — GET /trades/:id/history", () => {
 });
 
 describe("Audit Trail API", () => {
-  const walletAddress = "GBBD47IF6LWK7P7MDEVSCWTTCJM4TWCH6TZZRVDI0Z00USDC";
+  const walletAddress = Keypair.random().publicKey();
   const token = jwt.sign(
     {
       walletAddress,
       jti: "audit-route-jti",
       nbf: Math.floor(Date.now() / 1000) - 5,
     },
-    process.env.JWT_SECRET || "test-secret-at-least-32-characters-long",
+    JWT_SECRET,
     {
       issuer: process.env.JWT_ISSUER || "amana",
       audience: process.env.JWT_AUDIENCE || "amana-api",

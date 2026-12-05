@@ -4,7 +4,7 @@ import request from 'supertest';
 const mockCreate = jest.fn();
 const mockFindFirst = jest.fn();
 
-jest.mock('../../lib/prisma', () => ({
+jest.mock('../../lib/db', () => ({
   prisma: {
     contractPauseLog: {
       create: (...args: unknown[]) => mockCreate(...args),
@@ -13,12 +13,19 @@ jest.mock('../../lib/prisma', () => ({
   },
 }));
 
-import adminPauseRoutes from '../admin.pause.routes';
+jest.mock('../../middleware/auth.middleware', () => ({
+  authMiddleware: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+jest.mock('../../middleware/admin.middleware', () => ({
+  adminMiddleware: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
+import { createAdminPauseRouter } from '../admin.pause.routes';
 
 function buildApp() {
   const app = express();
   app.use(express.json());
-  app.use('/admin', adminPauseRoutes);
+  app.use(createAdminPauseRouter());
   return app;
 }
 
@@ -28,7 +35,7 @@ describe('admin.pause.routes', () => {
     mockFindFirst.mockReset();
   });
 
-  describe('POST /admin/pause', () => {
+  describe('POST /api/admin/contract/pause', () => {
     it('writes a ContractPauseLog and returns success on the happy path', async () => {
       const log = {
         id: 'log-1',
@@ -40,7 +47,7 @@ describe('admin.pause.routes', () => {
       mockCreate.mockResolvedValue(log);
 
       const res = await request(buildApp())
-        .post('/admin/pause')
+        .post('/api/admin/contract/pause')
         .send({ guardianAddress: 'GABC123', reason: 'maintenance' });
 
       expect(res.status).toBe(200);
@@ -55,7 +62,7 @@ describe('admin.pause.routes', () => {
 
     it('rejects a request missing guardianAddress without writing', async () => {
       const res = await request(buildApp())
-        .post('/admin/pause')
+        .post('/api/admin/contract/pause')
         .send({ reason: 'maintenance' });
 
       expect(res.status).toBeGreaterThanOrEqual(400);
@@ -64,7 +71,7 @@ describe('admin.pause.routes', () => {
     });
   });
 
-  describe('POST /admin/unpause', () => {
+  describe('POST /api/admin/contract/unpause', () => {
     it('writes a ContractPauseLog and returns success on the happy path', async () => {
       const log = {
         id: 'log-2',
@@ -76,7 +83,7 @@ describe('admin.pause.routes', () => {
       mockCreate.mockResolvedValue(log);
 
       const res = await request(buildApp())
-        .post('/admin/unpause')
+        .post('/api/admin/contract/unpause')
         .send({ guardianAddress: 'GABC123', reason: 'resolved' });
 
       expect(res.status).toBe(200);
@@ -91,7 +98,7 @@ describe('admin.pause.routes', () => {
 
     it('rejects a request missing guardianAddress without writing', async () => {
       const res = await request(buildApp())
-        .post('/admin/unpause')
+        .post('/api/admin/contract/unpause')
         .send({ reason: 'resolved' });
 
       expect(res.status).toBeGreaterThanOrEqual(400);
@@ -100,7 +107,7 @@ describe('admin.pause.routes', () => {
     });
   });
 
-  describe('GET /admin/pause-status', () => {
+  describe('GET /api/admin/contract/pause-status', () => {
     it('returns the latest log entry ordered by createdAt desc', async () => {
       const latest = {
         id: 'log-3',
@@ -111,15 +118,16 @@ describe('admin.pause.routes', () => {
       };
       mockFindFirst.mockResolvedValue(latest);
 
-      const res = await request(buildApp()).get('/admin/pause-status');
+      const res = await request(buildApp()).get('/api/admin/contract/pause-status');
 
       expect(res.status).toBe(200);
       expect(mockFindFirst).toHaveBeenCalledTimes(1);
       expect(mockFindFirst).toHaveBeenCalledWith({
         orderBy: { createdAt: 'desc' },
+        select: { paused: true, guardianAddress: true, reason: true, createdAt: true },
       });
       expect(res.body).toEqual(
-        expect.objectContaining({ id: 'log-3', paused: true }),
+        expect.objectContaining({ lastEvent: expect.objectContaining({ id: 'log-3', paused: true }) }),
       );
     });
   });

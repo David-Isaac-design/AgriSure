@@ -6,6 +6,7 @@ import * as StellarSdk from "@stellar/stellar-sdk";
 import { adminMiddleware } from "../middleware/admin.middleware";
 import { authMiddleware } from "../middleware/auth.middleware";
 import { errorHandler } from "../middleware/errorHandler";
+import { AppError, ErrorCode } from "../errors/errorCodes";
 
 jest.mock("../services/auth.service", () => {
   const actual = jest.requireActual("../services/auth.service");
@@ -63,6 +64,17 @@ beforeAll(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   (AuthService.isTokenRevoked as jest.Mock).mockResolvedValue(false);
+  (AuthService.validateToken as jest.Mock).mockImplementation(async (token: string) => {
+    const decoded = jwt.verify(token, JWT_SECRET, {
+      algorithms: ["HS256"],
+      issuer: "amana",
+      audience: "amana-api",
+    }) as jwt.JwtPayload;
+    if (decoded.jti && await AuthService.isTokenRevoked(decoded.jti)) {
+      throw new AppError(ErrorCode.AUTH_ERROR, "Unauthorized: token has been revoked", 401);
+    }
+    return decoded;
+  });
 });
 
 describe("Admin route auth CI regression (#115)", () => {
@@ -174,7 +186,7 @@ describe("Admin route auth CI regression (#115)", () => {
         .get("/admin-test")
         .set("Authorization", `Bearer ${token}`);
       expect(res.status).toBe(401);
-      expect(res.body.error).toMatch(/revoked/);
+      expect(res.body.message).toMatch(/revoked/);
     });
 
     it("allows access when token JTI is not revoked", async () => {

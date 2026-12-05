@@ -51,8 +51,8 @@ describe("FinancialSummary", () => {
 
     expect(screen.getByText("25,000")).toBeInTheDocument();
     // 25,000 cNGN × 1,600 = 40,000,000 NGN
-    // shown on the vault row and the net buyer payment row
-    expect(screen.getAllByText("≈ ₦40,000,000 NGN")).toHaveLength(2);
+    // shown on the vault row, fee row, and net buyer payment row
+    expect(screen.getAllByText("≈ ₦40,000,000 NGN")).toHaveLength(3);
   });
 
   it("formats asset value, platform fee and gas estimate", () => {
@@ -97,7 +97,7 @@ describe("FinancialSummary", () => {
       />,
     );
 
-    expect(screen.getAllByText("≈ ₦0 NGN")).toHaveLength(4);
+    expect(screen.getAllByText("≈ ₦0 NGN")).toHaveLength(5);
     expect(screen.getAllByText("0 cNGN")).toHaveLength(4);
   });
 });

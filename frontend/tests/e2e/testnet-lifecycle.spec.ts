@@ -19,6 +19,10 @@
  *   STELLAR_HORIZON_URL — Horizon API endpoint
  */
 import { test, expect } from "@playwright/test";
+import { execSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -28,6 +32,10 @@ const STELLAR_HORIZON_URL =
   process.env.STELLAR_HORIZON_URL || "https://horizon-testnet.stellar.org";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001";
 const IS_TESTNET = process.env.E2E_MODE === "testnet";
+const TEST_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
+const REPOSITORY_ROOT = path.resolve(TEST_DIRECTORY, "../../..");
+const CONTRACTS_DIRECTORY = path.join(REPOSITORY_ROOT, "contracts", "amana_escrow");
+const BACKEND_DIRECTORY = path.join(REPOSITORY_ROOT, "backend");
 
 // Skip entire suite if not running in testnet mode
 const describeIfTestnet = IS_TESTNET ? test.describe : test.describe.skip;
@@ -105,11 +113,9 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
 
     // Step 3: Verify contract WASM is deployable
     console.log("📦 Verifying contract build artifacts...");
-    const fs = require("fs");
-    const path = require("path");
     const wasmPath = path.resolve(
-      __dirname,
-      "../../../contracts/amana_escrow/target/wasm32-unknown-unknown/release/amana_escrow.wasm"
+      CONTRACTS_DIRECTORY,
+      "target/wasm32v1-none/release/amana_escrow.wasm"
     );
 
     // On testnet runs, the WASM should have been built in CI
@@ -123,11 +129,10 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
 
     // Step 4: Verify contract tests pass
     console.log("🧪 Running contract lifecycle unit tests...");
-    const { execSync } = require("child_process");
     try {
       const output = execSync(
-        "cd contracts/amana_escrow && cargo test --locked 2>&1",
-        { timeout: 240_000, encoding: "utf-8" }
+        "cargo test --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 240_000, encoding: "utf-8" }
       );
       const testCount = (output.match(/test result: ok/g) || []).length;
       console.log(`  ✅ Contract tests passed (${testCount} test modules)`);
@@ -143,12 +148,15 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
     console.log("🔧 Running backend integration tests...");
     try {
       const output = execSync(
-        "cd backend && NODE_ENV=test pnpm jest --forceExit --detectOpenHandles --testPathPattern='admin\\.auth\\.ci-regression' --verbose 2>&1",
-        { timeout: 120_000, encoding: "utf-8", env: { ...process.env, NODE_ENV: "test", JWT_SECRET: "test-jwt-secret-value-with-minimum-length-32" } }
+        "pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='admin\\.auth\\.ci-regression' --verbose",
+        { cwd: BACKEND_DIRECTORY, timeout: 120_000, encoding: "utf-8", env: { ...process.env, NODE_ENV: "test", JWT_SECRET: "test-jwt-secret-value-with-minimum-length-32" } }
       );
       console.log("  ✅ Backend auth regression tests passed");
-    } catch {
-      console.log("  ⚠️  Backend auth tests skipped or failed");
+    } catch (err: unknown) {
+      console.error("  ❌ Backend auth regression tests failed");
+      const error = err as { stdout?: string; stderr?: string };
+      console.error(error.stdout?.slice(-2000) || error.stderr?.slice(-2000));
+      throw err;
     }
 
     // Step 6: Simulate trade lifecycle assertions
@@ -212,13 +220,11 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
   test("dispute resolution lifecycle", async () => {
     console.log("📋 Testing dispute resolution lifecycle...");
 
-    const { execSync } = require("child_process");
-
     // Run dispute-specific contract tests
     try {
       const output = execSync(
-        "cd contracts/amana_escrow && cargo test dispute --locked 2>&1",
-        { timeout: 120_000, encoding: "utf-8" }
+        "cargo test dispute --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 120_000, encoding: "utf-8" }
       );
       const passed = (output.match(/test result: ok/g) || []).length;
       console.log(`  ✅ Dispute tests passed (${passed} modules)`);
@@ -234,12 +240,10 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
   test("clawback and admin operations", async () => {
     console.log("📋 Testing clawback and admin operations...");
 
-    const { execSync } = require("child_process");
-
     try {
       const output = execSync(
-        "cd contracts/amana_escrow && cargo test clawback --locked 2>&1",
-        { timeout: 120_000, encoding: "utf-8" }
+        "cargo test clawback --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 120_000, encoding: "utf-8" }
       );
       const passed = (output.match(/test result: ok/g) || []).length;
       console.log(`  ✅ Clawback tests passed (${passed} modules)`);
@@ -255,12 +259,10 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
   test("fee and money-math invariants", async () => {
     console.log("📋 Testing fee and money-math invariants...");
 
-    const { execSync } = require("child_process");
-
     try {
       const output = execSync(
-        "cd contracts/amana_escrow && cargo test bps_fuzz --locked 2>&1",
-        { timeout: 120_000, encoding: "utf-8" }
+        "cargo test bps_fuzz --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 120_000, encoding: "utf-8" }
       );
       const passed = (output.match(/test result: ok/g) || []).length;
       console.log(`  ✅ BPS fuzz tests passed (${passed} modules)`);
@@ -275,24 +277,25 @@ describeIfTestnet("Nightly E2E Trade Lifecycle — Stellar Testnet", () => {
     // Also run the parity test
     try {
       execSync(
-        "cd contracts/amana_escrow && cargo test parity_money_math --locked 2>&1",
-        { timeout: 60_000, encoding: "utf-8" }
+        "cargo test parity_money_math --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 60_000, encoding: "utf-8" }
       );
       console.log("  ✅ Cross-language parity test passed");
-    } catch {
-      console.log("  ⚠️  Parity test skipped (corpus not available)");
+    } catch (err: unknown) {
+      const error = err as { stdout?: string; stderr?: string };
+      console.error("  ❌ Cross-language parity test failed");
+      console.error(error.stdout?.slice(-2000) || error.stderr?.slice(-2000));
+      throw err;
     }
   });
 
   test("event emission integrity", async () => {
     console.log("📋 Testing event emission integrity...");
 
-    const { execSync } = require("child_process");
-
     try {
       const output = execSync(
-        "cd contracts/amana_escrow && cargo test event_emission --locked 2>&1",
-        { timeout: 120_000, encoding: "utf-8" }
+        "cargo test event_emission --locked",
+        { cwd: CONTRACTS_DIRECTORY, timeout: 120_000, encoding: "utf-8" }
       );
       const passed = (output.match(/test result: ok/g) || []).length;
       console.log(`  ✅ Event emission tests passed (${passed} modules)`);

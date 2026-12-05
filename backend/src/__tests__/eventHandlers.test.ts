@@ -1,5 +1,10 @@
 import { jest } from "@jest/globals";
 import { Prisma } from "@prisma/client";
+
+jest.mock("../services/webhook.service", () => ({
+  webhookService: { dispatch: jest.fn().mockResolvedValue(undefined) },
+}));
+
 import {
   handleTradeCreated,
   handleTradeFunded,
@@ -206,7 +211,7 @@ describe("eventHandlers", () => {
         expect.objectContaining({
           data: expect.objectContaining({
             tradeId: "test-trade-001",
-            initiator: "GA_BUYER",
+            initiator: "ga_buyer",
             status: "OPEN",
           }),
         }),
@@ -284,7 +289,7 @@ describe("eventHandlers", () => {
       }
     });
 
-    it("should not throw for an unknown EventType", async () => {
+    it("rejects an unknown EventType", async () => {
       const event = {
         eventType: "NonExistentEvent" as EventType,
         tradeId: "orphan-001",
@@ -294,7 +299,7 @@ describe("eventHandlers", () => {
         data: {},
       };
 
-      await expect(dispatchEvent(mockTx, event)).resolves.not.toThrow();
+      await expect(dispatchEvent(mockTx, event)).rejects.toThrow("Unsupported contract event");
     });
 
     it("should not call tx for an unknown EventType", async () => {
@@ -307,7 +312,7 @@ describe("eventHandlers", () => {
         data: {},
       } as any;
 
-      await dispatchEvent(mockTx, event);
+      await expect(dispatchEvent(mockTx, event)).rejects.toThrow("Unsupported contract event");
 
       expect(mockTx.trade.create).not.toHaveBeenCalled();
       expect(mockTx.trade.updateMany).not.toHaveBeenCalled();

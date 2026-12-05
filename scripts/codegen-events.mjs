@@ -207,6 +207,11 @@ const TS_TYPES = {
  * `any`, since an unmapped type is exactly the drift this file exists to catch.
  */
 function tsType(sorobanType) {
+  const optionMatch = sorobanType.match(/^Option<(.+)>$/);
+  if (optionMatch) {
+    return `${tsType(optionMatch[1].trim())} | null`;
+  }
+
   const vecMatch = sorobanType.match(/^Vec<(.+)>$/);
   if (vecMatch) {
     return `${tsType(vecMatch[1].trim())}[]`;

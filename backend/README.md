@@ -34,7 +34,7 @@ It handles trade orchestration, Supabase metadata, IPFS/Pinata uploads, Stellar 
 
 ### Prerequisites
 
-- Node.js 20+ / npm
+- Node.js 24.9+ / npm
 - Access to required environment variables
 - Supabase database and/or Redis as required by your environment
 

@@ -64,6 +64,14 @@ describe("classifyStellarError", () => {
     expect(result.isRetryable).toBe(false);
   });
 
+  it("classifies Stellar SDK envelope decode errors as invalid XDR", () => {
+    const result = classifyStellarError(
+      new Error("TransactionEnvelope.type: unknown enum value -1635025219"),
+    );
+    expect(result.category).toBe("invalid_xdr");
+    expect(result.isRetryable).toBe(false);
+  });
+
   it("classifies contract panic errors", () => {
     const error = new Error("Contract Panic: escrow_locked");
     const result = classifyStellarError(error);

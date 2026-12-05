@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+const vi = jest;
 import { OrphanDepositService, DepositEvent } from '../orphanDeposit.service';
 
 function makePrisma(overrides: Record<string, unknown> = {}) {

@@ -5,6 +5,9 @@ import { useAuthStore } from '../stores/authStore';
 import { adminApi } from '../api/admin';
 import { AdminApiError } from '../api/errors';
 
+jest.mock('@stellar/freighter-api', () => ({ signTransaction: jest.fn() }));
+jest.mock('@stellar/stellar-sdk', () => ({ Networks: { TESTNET: 'Test SDF Network ; September 2015' } }));
+
 jest.mock('../stores/authStore', () => ({
   useAuthStore: jest.fn(),
 }));

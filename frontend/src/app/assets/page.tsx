@@ -557,7 +557,7 @@ export default function AssetsPage() {
   const pagedTrades = filteredTrades.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   // Derived summary values
-  const totalVolume = stats?.totalVolume ?? 0;
+  const totalVolume = Number(stats?.totalVolume ?? 0);
   const openTrades  = stats?.openTrades  ?? 0;
   const totalTrades = stats?.totalTrades ?? 0;
   const completedTrades = totalTrades - openTrades;

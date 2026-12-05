@@ -16,7 +16,7 @@ When you change a public contract function or type on purpose:
 
 ```bash
 # one-time setup
-rustup target add wasm32-unknown-unknown
+rustup target add wasm32v1-none
 cargo install --locked stellar-cli
 
 # from the repo root

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { TradeProvider, useTrade } from "./TradeContext";
 import Step1Details from "./steps/Step1Details";
 import Step2Negotiation from "./steps/Step2Negotiation";
@@ -13,15 +13,17 @@ const STEPS = [
   { index: 3, label: "Review" },
 ];
 
-const DRAFT_STORAGE_KEY = "trade-create-draft";
+const DRAFT_STORAGE_KEY = "amana:draft-trade";
 
 function readDraft(): Record<string, unknown> | null {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
     const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
@@ -172,13 +174,21 @@ export function parseTradePrefill(
   return prefill;
 }
 
-export default function CreateTradePage() {
+function CreateTradeContent() {
   const searchParams = useSearchParams();
-  const prefill = parseTradePrefill(searchParams);
+  const prefill = parseTradePrefill(searchParams ?? new URLSearchParams());
 
   return (
     <TradeProvider initialValues={prefill}>
       <CreateTradeInner />
     </TradeProvider>
+  );
+}
+
+export default function CreateTradePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-bg-primary px-4 py-12" role="status">Loading trade form…</div>}>
+      <CreateTradeContent />
+    </Suspense>
   );
 }

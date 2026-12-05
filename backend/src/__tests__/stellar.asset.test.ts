@@ -2,15 +2,15 @@ import request from "supertest";
 import { createApp } from "../app";
 import express from "express";
 
-const mockAssets = jest.fn();
-
 jest.mock("../config/stellar", () => ({
   horizonServer: {
-    assets: mockAssets,
+    assets: jest.fn(),
   },
   sorobanRpcClient: {},
   networkPassphrase: "Test SDF Network ; September 2015",
 }));
+
+const mockAssets = require("../config/stellar").horizonServer.assets as jest.Mock;
 
 jest.mock("../lib/cache", () => ({
   cacheGet: jest.fn().mockResolvedValue(null),

@@ -181,7 +181,9 @@ describe("Payment Provider Integration – Trade lifecycle", () => {
 
     const found = await tradeService.getTradeById(TRADE_ID, BUYER);
 
-    expect(found).toEqual(existing);
+    expect(found).toEqual(expect.objectContaining(existing));
+    expect(found!.amount).toBe(existing.amountUsdc);
+    expect(found!.assetCode).toBe("cNGN");
     expect(found!.status).toBe(TradeStatus.FUNDED);
   });
 });

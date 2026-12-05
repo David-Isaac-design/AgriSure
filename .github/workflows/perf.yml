@@ -11,7 +11,7 @@ on:
         description: 'JWT token for authenticated requests'
         required: false
         default: ''
-     vus:
+      vus:
         description: 'Number of virtual users'
         required: false
         default: '100'

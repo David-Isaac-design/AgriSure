@@ -105,7 +105,8 @@ describe("Treasury Routes - POST /treasury/withdraw", () => {
         .send({ destination: destinationAddress, amount: "-100" });
 
       expect(res.status).toBe(400);
-      expect(res.body).toHaveProperty("error");
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+      expect(res.body.message).toMatch(/amount must be positive/i);
     });
 
     it("returns 400 when amount is zero", async () => {

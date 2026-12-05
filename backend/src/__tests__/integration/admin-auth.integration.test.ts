@@ -36,6 +36,7 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import { createApp } from "../../app";
 import { adminStreamsService } from "../../services/adminStreams.service";
+import { streamValidationService } from "../../services/streamValidation.service";
 
 // Booting the real createApp() pulls in every route module (Stellar/Soroban
 // clients, OpenTelemetry, etc.), so the first request through the full stack
@@ -96,7 +97,11 @@ describe("adminAuth — full-app integration (#53)", () => {
       const res = await request(app).get("/api/admin/streams").set("Authorization", `Bearer ${token}`);
 
       expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: "Forbidden: admin access required" });
+      expect(res.body).toMatchObject({
+        error: "Forbidden: admin access required",
+        message: "Forbidden: admin access required",
+        code: "AUTH_ERROR",
+      });
       expect(mockList).not.toHaveBeenCalled();
     });
 
@@ -151,9 +156,13 @@ describe("adminAuth — full-app integration (#53)", () => {
     });
 
     it("lets an admin caller reach the real clawback preview handler", async () => {
-      mockGetByStreamId.mockResolvedValueOnce({
+      jest.spyOn(streamValidationService, "requireActionableStream").mockResolvedValueOnce({
         streamId: "stream-abc-123",
         unclaimed: "7500",
+        status: "ACTIVE",
+        lockedAt: null,
+        lockedBy: null,
+        lockReason: null,
       } as never);
       const token = makeToken(ADMIN_ADDRESS);
 

@@ -144,21 +144,21 @@ describe("Admin Expiry Routes", () => {
   describe("GET /api/admin/trades/pending-refunds", () => {
     it("lists pending refunds with a count", async () => {
       const trades = [{ id: "t1" }, { id: "t2" }];
-      mockService.getPendingRefunds.mockResolvedValue(trades);
+      mockService.getPendingRefunds.mockResolvedValue({ items: trades, total: trades.length });
 
       const res = await request(app).get("/api/admin/trades/pending-refunds");
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ count: 2, trades });
+      expect(res.body).toEqual({ count: 2, trades, page: 1, limit: 50 });
     });
 
     it("returns an empty list when nothing is pending", async () => {
-      mockService.getPendingRefunds.mockResolvedValue([]);
+      mockService.getPendingRefunds.mockResolvedValue({ items: [], total: 0 });
 
       const res = await request(app).get("/api/admin/trades/pending-refunds");
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ count: 0, trades: [] });
+      expect(res.body).toEqual({ count: 0, trades: [], page: 1, limit: 50 });
     });
 
     it("returns 500 when the lookup fails", async () => {

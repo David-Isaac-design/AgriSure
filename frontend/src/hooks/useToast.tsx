@@ -55,8 +55,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const updateToast = useCallback((correlationId: string, patch: Partial<Omit<ToastMessage, "id">>) => {
     const id = correlationMap.get(correlationId);
     if (!id) {
-      // No pending toast, create one
-      addToastWithCorrelation({ ...patch, correlationId });
+      // No pending toast exists, so start the lifecycle with a complete toast.
+      addToastWithCorrelation({
+        ...patch,
+        type: patch.type ?? "info",
+        message: patch.message ?? "",
+        correlationId,
+      });
       return;
     }
     setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch, duration: patch.duration ?? 5000 } : t)));

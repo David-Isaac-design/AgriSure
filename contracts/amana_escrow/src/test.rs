@@ -2166,7 +2166,6 @@ fn test_cancel_trade_rejects_after_cancelled() {
     // Buyer can no longer cancel - already Cancelled
     client.cancel_trade(&trade_id, &buyer);
 }
-}
 
 // ---------------------------------------------------------------------------
 // Phase 2 — Integration Tests
@@ -3728,7 +3727,7 @@ struct DisputeTestCase {
 impl Arbitrary for DisputeTestCase {
     fn arbitrary(g: &mut Gen) -> Self {
         // Generate amounts that are realistic but varied
-        let total_amount = 1 + (i128::arbitrary(g) % 1_000_000);
+        let total_amount = 1 + i128::arbitrary(g).rem_euclid(1_000_000);
         let buyer_loss_bps = u32::arbitrary(g) % 10_001;
         let seller_loss_bps = u32::arbitrary(g) % 10_001;
         let seller_gets_bps = u32::arbitrary(g) % 10_001;
@@ -3757,18 +3756,19 @@ impl Arbitrary for DisputeTestCase {
 
         // Edge cases for basis points
         for &bps in &[0, 1, 5000, 9999, 10000] {
-            if self.buyer_loss_bps != bps
-                || self.seller_loss_bps != bps
-                || self.seller_gets_bps != bps
-            {
+            if bps < self.buyer_loss_bps {
                 shrunk.push(DisputeTestCase {
                     buyer_loss_bps: bps,
                     ..self.clone()
                 });
+            }
+            if bps < self.seller_loss_bps {
                 shrunk.push(DisputeTestCase {
                     seller_loss_bps: bps,
                     ..self.clone()
                 });
+            }
+            if bps < self.seller_gets_bps {
                 shrunk.push(DisputeTestCase {
                     seller_gets_bps: bps,
                     ..self.clone()
@@ -3777,6 +3777,21 @@ impl Arbitrary for DisputeTestCase {
         }
 
         Box::new(shrunk.into_iter())
+    }
+}
+
+#[test]
+fn generated_disputes_are_positive_and_shrink_without_cycles() {
+    let mut generator = Gen::new(100);
+    for _ in 0..1000 {
+        let case = DisputeTestCase::arbitrary(&mut generator);
+        assert!((1..=1_000_000).contains(&case.total_amount));
+        let rank = |c: &DisputeTestCase| c.total_amount
+            + i128::from(c.buyer_loss_bps + c.seller_loss_bps + c.seller_gets_bps);
+        for smaller in case.shrink() {
+            assert!((1..=1_000_000).contains(&smaller.total_amount));
+            assert!(rank(&smaller) < rank(&case));
+        }
     }
 }
 
@@ -4792,6 +4807,7 @@ mod fee_and_evidence_tests {
 use super::*;
 use soroban_sdk::testutils::{Address as _, Ledger as _};
 use soroban_sdk::{Address, Env, String, token};
+const BPS_DIVISOR: i128 = 10_000;
 
 // =======================================================================
 // Issue #221: Fee calculations and rounding edge cases
@@ -5582,4 +5598,5 @@ fn test_dispute_resolution_zero_seller_net_skip() {
     {
         assert_eq!(0 + 0 + 10_000, 10_000, "conservation invariant");
     }
+}
 }

@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { prisma } from "../lib/db";
 import { Response, Router } from "express";
 import { z } from "zod";
 import { authMiddleware } from "../middleware/auth.middleware";
@@ -12,6 +13,7 @@ import { createWalletRateLimiter } from "../lib/rateLimit";
 import { RATE_LIMIT_CONFIG } from "../config/rateLimit";
 import { classifyAdminSubmissionError } from "../errors/adminSubmissionError";
 import * as StellarSdk from "@stellar/stellar-sdk";
+import { env } from "../config/env";
 
 const stellarAddress = z
   .string()
@@ -35,6 +37,8 @@ const adminRateLimit = createWalletRateLimiter(RATE_LIMIT_CONFIG.admin);
 
 export function createAdminContractRouter(
   contractService: ContractService = new ContractService(),
+  auditDb: Pick<PrismaClient, "adminActionAudit"> = prisma,
+  timeoutMs: number = env.ADMIN_ROUTE_TIMEOUT_MS,
 ) {
   const router = Router();
 
@@ -44,6 +48,7 @@ export function createAdminContractRouter(
     adminMiddleware,
     adminRateLimit,
     validateRequest({ body: addMediatorBodySchema }),
+    adminTimeoutMiddleware(timeoutMs),
     async (req: AuthRequest, res: Response, next) => {
       try {
         const { mediatorAddress } = req.body as { mediatorAddress: string };
@@ -54,12 +59,13 @@ export function createAdminContractRouter(
           trace: traceContextFrom(req),
         });
         if (res.headersSent) return;
-        await prisma?.adminActionAudit.create({
+        await auditDb.adminActionAudit.create({
           data: { action: "ADD_MEDIATOR", actorAddress: adminAddress, targetReference: mediatorAddress },
         });
         if (res.headersSent) return;
         res.status(200).json(result);
       } catch (error) {
+        if (res.headersSent) return;
         next(classifyAdminSubmissionError(error, "add_mediator"));
       }
     },
@@ -71,6 +77,7 @@ export function createAdminContractRouter(
     adminMiddleware,
     adminRateLimit,
     validateRequest({ params: mediatorAddressParamSchema }),
+    adminTimeoutMiddleware(timeoutMs),
     async (req: AuthRequest, res: Response, next) => {
       try {
         const { address: mediatorAddress } = req.params as { address: string };
@@ -81,12 +88,13 @@ export function createAdminContractRouter(
           trace: traceContextFrom(req),
         });
         if (res.headersSent) return;
-        await prisma?.adminActionAudit.create({
+        await auditDb.adminActionAudit.create({
           data: { action: "REMOVE_MEDIATOR", actorAddress: adminAddress, targetReference: mediatorAddress },
         });
         if (res.headersSent) return;
         res.status(200).json(result);
       } catch (error) {
+        if (res.headersSent) return;
         next(classifyAdminSubmissionError(error, "remove_mediator"));
       }
     },
@@ -98,6 +106,7 @@ export function createAdminContractRouter(
     adminMiddleware,
     adminRateLimit,
     validateRequest({ body: updateFeeBodySchema }),
+    adminTimeoutMiddleware(timeoutMs),
     async (req: AuthRequest, res: Response, next) => {
       try {
         const { feeBps } = req.body as { feeBps: number };
@@ -108,12 +117,13 @@ export function createAdminContractRouter(
           trace: traceContextFrom(req),
         });
         if (res.headersSent) return;
-        await prisma?.adminActionAudit.create({
+        await auditDb.adminActionAudit.create({
           data: { action: "UPDATE_FEE_BPS", actorAddress: adminAddress, targetReference: String(feeBps) },
         });
         if (res.headersSent) return;
         res.status(200).json(result);
       } catch (error) {
+        if (res.headersSent) return;
         next(classifyAdminSubmissionError(error, "update_fee_bps"));
       }
     },

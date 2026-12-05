@@ -36,12 +36,35 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Test doubles use loose types and CommonJS interop in a few Jest helpers.
+    files: [
+      "**/__tests__/**/*.{js,jsx,ts,tsx}",
+      "**/*.{test,spec}.{js,jsx,ts,tsx}",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/no-this-alias": "off",
+    },
+  },
+  {
+    // Playwright's fixture `use()` is not React's `use` hook.
+    files: ["tests/visual/fixtures.ts"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
+  {
+    // Async data-loading effects set state after awaited work; the rule's
+    // synchronous-effect heuristic flags these established fetch patterns.
+    rules: { "react-hooks/set-state-in-effect": "warn" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
+    "storybook-static/**",
     "next-env.d.ts",
   ]),
 ]);

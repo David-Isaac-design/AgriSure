@@ -195,6 +195,7 @@ describe('Trade lifecycle — happy path', () => {
       tradeId: 'hp-3',
       callerAddress: SELLER,
       driverName: 'Amaru Osei',
+      driverPhone: '+233241234567',
       driverIdNumber: 'GH-12345',
       vehicleRegistration: 'GR-1234-22',
       routeDescription: 'Accra → Kumasi',

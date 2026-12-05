@@ -105,8 +105,10 @@ export async function main(): Promise<void> {
   await prisma.$disconnect();
 }
 
-main().catch((e) => {
-  console.error(e);
-  prisma.$disconnect();
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    void prisma.$disconnect();
+    process.exitCode = 1;
+  });
+}

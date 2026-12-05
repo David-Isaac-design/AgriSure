@@ -13,7 +13,7 @@ export const authMiddleware = async (
   // Use centralized auth helper for proper error classification
   const { user, error } = await AuthHelper.authenticateRequest(
     req,
-    AuthService.validateToken,
+    AuthService.validateToken.bind(AuthService),
   );
 
   if (error) {
@@ -21,9 +21,13 @@ export const authMiddleware = async (
     // authorization preserves its real status code and details instead of being
     // collapsed into a generic 401 when the prototype chain doesn't line up.
     if (isAppError(error)) {
+      const message = error.message || "Unauthorized";
       res.status(error.statusCode).json({
         code: error.code,
-        error: "Unauthorized",
+        // Keep the legacy alias generic for authentication failures while
+        // the structured message retains the precise, actionable reason.
+        error: error.statusCode === 401 ? "Unauthorized" : message,
+        message,
         details: error.details,
       });
       return;

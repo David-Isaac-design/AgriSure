@@ -15,6 +15,15 @@ export default [
         sourceType: 'module',
       },
       globals: {
+        describe: 'readonly',
+        it: 'readonly',
+        test: 'readonly',
+        expect: 'readonly',
+        jest: 'readonly',
+        beforeAll: 'readonly',
+        beforeEach: 'readonly',
+        afterAll: 'readonly',
+        afterEach: 'readonly',
         console: 'readonly',
         process: 'readonly',
         setTimeout: 'readonly',
@@ -30,6 +39,12 @@ export default [
         FormData: 'readonly',
         Blob: 'readonly',
         fetch: 'readonly',
+        URL: 'readonly',
+        AbortController: 'readonly',
+        TextEncoder: 'readonly',
+        crypto: 'readonly',
+        global: 'readonly',
+        Response: 'readonly',
       },
     },
     plugins: {
@@ -43,6 +58,13 @@ export default [
     },
   },
   prettier,
+  {
+    files: ['**/*.{test,spec}.{ts,tsx,js,jsx}', '**/__tests__/**/*.{ts,tsx,js,jsx}'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
   {
     ignores: ['app.config.ts'],
   },

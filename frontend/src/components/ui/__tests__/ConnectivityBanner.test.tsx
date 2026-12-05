@@ -9,6 +9,13 @@ jest.mock("@/hooks/useToast", () => ({
 jest.mock("@/lib/api/client", () => ({ request: jest.fn() }));
 jest.mock("@/lib/api/env", () => ({ getApiBaseUrl: () => "http://localhost" }));
 
+function setNavigatorOnline(online: boolean) {
+  Object.defineProperty(window.navigator, "onLine", {
+    configurable: true,
+    value: online,
+  });
+}
+
 function OfflineStateHarness() {
   const { isOffline, retryOnline } = useOffline();
   return isOffline ? <OfflineState onRetry={() => void retryOnline()} /> : <p>online content</p>;
@@ -16,6 +23,7 @@ function OfflineStateHarness() {
 
 describe("connectivity UI", () => {
   beforeEach(() => {
+    setNavigatorOnline(true);
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 }) as unknown as typeof fetch;
   });
 
@@ -34,12 +42,14 @@ describe("connectivity UI", () => {
     it("becomes visible on an offline event and hides when back online", async () => {
       await renderAndSettle(<ConnectivityBanner />);
 
+      setNavigatorOnline(false);
       await act(async () => {
         window.dispatchEvent(new Event("offline"));
       });
       expect(screen.getByRole("status")).toHaveTextContent(/you’re offline/i);
       expect(screen.getByRole("button", { name: "Retry connection" })).toBeInTheDocument();
 
+      setNavigatorOnline(true);
       await act(async () => {
         window.dispatchEvent(new Event("online"));
       });
@@ -52,12 +62,14 @@ describe("connectivity UI", () => {
       await renderAndSettle(<OfflineStateHarness />);
       expect(screen.getByText("online content")).toBeInTheDocument();
 
+      setNavigatorOnline(false);
       await act(async () => {
         window.dispatchEvent(new Event("offline"));
       });
       expect(screen.getByRole("status")).toHaveTextContent(/you're offline/i);
       expect(screen.queryByText("online content")).not.toBeInTheDocument();
 
+      setNavigatorOnline(true);
       await act(async () => {
         window.dispatchEvent(new Event("online"));
       });

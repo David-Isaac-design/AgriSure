@@ -12,11 +12,18 @@ impl EscrowContract {
     // -----------------------------------------------------------------------
 
     /// Get the configured maximum trade amount, or default if not set.
-    fn get_max_trade_amount(env: &Env) -> i128 {
+    fn configured_max_trade_amount(env: &Env) -> i128 {
         env.storage()
             .instance()
             .get(&DataKey::MaxTradeAmount)
             .unwrap_or(MAX_TRADE_VALUE)
+    }
+
+    fn clear_pending_amendment(env: &Env, trade_id: u64) {
+        let key = DataKey::PendingAmendment(trade_id);
+        if env.storage().persistent().has(&key) {
+            env.storage().persistent().remove(&key);
+        }
     }
 
     pub fn create_trade(
@@ -33,7 +40,7 @@ impl EscrowContract {
         assert!(amount > 0, "amount must be greater than zero");
         
         // Use configurable max_trade_amount
-        let max_amount = Self::get_max_trade_amount(&env);
+        let max_amount = Self::configured_max_trade_amount(&env);
         assert!(amount <= max_amount, "TradeValueTooLarge");
 
         let cngn_address: Address = env
@@ -121,6 +128,135 @@ impl EscrowContract {
         trade_id
     }
 
+    /// Propose updated trade terms. The counter-party must accept before funding.
+    pub fn propose_amendment(
+        env: Env,
+        trade_id: u64,
+        proposer: Address,
+        amount: i128,
+        buyer_loss_bps: u32,
+        seller_loss_bps: u32,
+        expires_at: Option<u64>,
+    ) {
+        Self::assert_not_paused(&env);
+        let trade: Trade = Self::load_trade(&env, &DataKey::Trade(trade_id));
+        assert!(matches!(trade.status, TradeStatus::Created), "AMENDMENT_INVALID_STATUS");
+        assert!(
+            proposer == trade.buyer || proposer == trade.seller,
+            "AMENDMENT_UNAUTHORIZED"
+        );
+        proposer.require_auth();
+
+        let amendment_key = DataKey::PendingAmendment(trade_id);
+        assert!(
+            !env.storage().persistent().has(&amendment_key),
+            "AMENDMENT_ALREADY_PENDING"
+        );
+        assert!(amount > 0, "AMENDMENT_INVALID_AMOUNT");
+        assert!(
+            amount <= Self::configured_max_trade_amount(&env),
+            "AMENDMENT_INVALID_AMOUNT"
+        );
+        let min_amount = Self::get_min_trade_amount(env.clone(), trade.token.clone());
+        assert!(amount >= min_amount, "AMENDMENT_INVALID_AMOUNT");
+        assert!(
+            buyer_loss_bps <= 10_000
+                && seller_loss_bps <= 10_000
+                && buyer_loss_bps + seller_loss_bps == 10_000,
+            "INVALID_LOSS_RATIO"
+        );
+        if let Some(deadline) = expires_at {
+            assert!(deadline > env.ledger().timestamp(), "AMENDMENT_INVALID_DEADLINE");
+        }
+
+        let amendment = PendingTradeAmendment {
+            proposer: proposer.clone(),
+            amount,
+            buyer_loss_bps,
+            seller_loss_bps,
+            expires_at,
+        };
+        env.storage().persistent().set(&amendment_key, &amendment);
+        TradeAmendmentProposedEvent {
+            trade_id,
+            proposer,
+            amount,
+            buyer_loss_bps,
+            seller_loss_bps,
+            expires_at,
+        }
+        .publish(&env);
+        Self::bump_instance_ttl(&env);
+    }
+
+    /// Return the pending amendment, if one exists.
+    pub fn get_pending_amendment(env: Env, trade_id: u64) -> Option<PendingTradeAmendment> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::PendingAmendment(trade_id))
+    }
+
+    /// Apply a pending amendment after the other party signs it.
+    pub fn accept_amendment(env: Env, trade_id: u64, acceptor: Address) {
+        Self::assert_not_paused(&env);
+        let trade_key = DataKey::Trade(trade_id);
+        let mut trade: Trade = Self::load_trade(&env, &trade_key);
+        assert!(matches!(trade.status, TradeStatus::Created), "AMENDMENT_INVALID_STATUS");
+
+        let amendment_key = DataKey::PendingAmendment(trade_id);
+        let amendment: PendingTradeAmendment = env
+            .storage()
+            .persistent()
+            .get(&amendment_key)
+            .expect("AMENDMENT_NOT_FOUND");
+        assert!(
+            acceptor == trade.buyer || acceptor == trade.seller,
+            "AMENDMENT_UNAUTHORIZED"
+        );
+        assert!(acceptor != amendment.proposer, "AMENDMENT_SELF_ACCEPT");
+        acceptor.require_auth();
+        if let Some(deadline) = amendment.expires_at {
+            assert!(deadline > env.ledger().timestamp(), "AMENDMENT_INVALID_DEADLINE");
+        }
+
+        trade.amount = amendment.amount;
+        trade.buyer_loss_bps = amendment.buyer_loss_bps;
+        trade.seller_loss_bps = amendment.seller_loss_bps;
+        trade.expires_at = amendment.expires_at;
+        trade.updated_at = env.ledger().timestamp();
+        Self::save_trade(&env, &trade_key, &trade);
+        env.storage().persistent().remove(&amendment_key);
+        TradeAmendmentAcceptedEvent {
+            trade_id,
+            acceptor,
+            amount: amendment.amount,
+            buyer_loss_bps: amendment.buyer_loss_bps,
+            seller_loss_bps: amendment.seller_loss_bps,
+            expires_at: amendment.expires_at,
+        }
+        .publish(&env);
+        Self::bump_instance_ttl(&env);
+    }
+
+    /// Withdraw or reject a pending amendment. Either trade party may withdraw it.
+    pub fn withdraw_amendment(env: Env, trade_id: u64, caller: Address) {
+        Self::assert_not_paused(&env);
+        let trade: Trade = Self::load_trade(&env, &DataKey::Trade(trade_id));
+        assert!(
+            caller == trade.buyer || caller == trade.seller,
+            "AMENDMENT_UNAUTHORIZED"
+        );
+        caller.require_auth();
+        let amendment_key = DataKey::PendingAmendment(trade_id);
+        assert!(
+            env.storage().persistent().has(&amendment_key),
+            "AMENDMENT_NOT_FOUND"
+        );
+        env.storage().persistent().remove(&amendment_key);
+        TradeAmendmentWithdrawnEvent { trade_id, caller }.publish(&env);
+        Self::bump_instance_ttl(&env);
+    }
+
     pub fn deposit(env: Env, trade_id: u64) {
         Self::assert_not_paused(&env);
         let key = DataKey::Trade(trade_id);
@@ -136,6 +272,7 @@ impl EscrowContract {
         trade.status = TradeStatus::Funded;
         trade.funded_at = Some(now);
         trade.updated_at = now;
+        Self::clear_pending_amendment(&env, trade_id);
         Self::save_trade(&env, &key, &trade);
         Self::update_release_sequence(&env, &trade, |sequence, at| {
             sequence.funded_at = Some(at);
@@ -178,6 +315,7 @@ impl EscrowContract {
         trade.status = TradeStatus::Funded;
         trade.funded_at = Some(now);
         trade.updated_at = now;
+        Self::clear_pending_amendment(&env, trade_id);
         Self::save_trade(&env, &key, &trade);
         
         Self::update_release_sequence(&env, &trade, |sequence, at| {
@@ -234,6 +372,7 @@ impl EscrowContract {
         let source_client = token::Client::new(&env, &source_token);
         let contract_addr = env.current_contract_address();
 
+        Self::clear_pending_amendment(&env, trade_id);
         source_client.transfer(&trade.buyer, &contract_addr, &source_amount);
         let cngn_client = token::Client::new(&env, &trade.token);
         let cngn_before = cngn_client.balance(&contract_addr);
@@ -315,6 +454,7 @@ impl EscrowContract {
         trade.status = TradeStatus::Funded;
         trade.funded_at = Some(now);
         trade.updated_at = now;
+        Self::clear_pending_amendment(&env, trade_id);
         Self::save_trade(&env, &key, &trade);
 
         env.storage().persistent().remove(&intent_key);
@@ -422,6 +562,7 @@ impl EscrowContract {
 
         trade.status = TradeStatus::Cancelled;
         trade.updated_at = env.ledger().timestamp();
+        Self::clear_pending_amendment(&env, trade_id);
         Self::save_trade(&env, &key, &trade);
         Self::update_release_sequence(&env, &trade, |sequence, at| {
             sequence.cancelled_at = Some(at);
@@ -430,6 +571,34 @@ impl EscrowContract {
         TradeCancelledByBuyerEvent {
             trade_id,
             buyer: trade.buyer,
+        }
+        .publish(&env);
+        Self::bump_instance_ttl(&env);
+    }
+
+    /// Allow the seller to cancel a trade before the buyer funds it.
+    pub fn cancel_by_seller(env: Env, trade_id: u64) {
+        Self::assert_not_paused(&env);
+        let key = DataKey::Trade(trade_id);
+        let mut trade: Trade = Self::load_trade(&env, &key);
+
+        trade.seller.require_auth();
+        assert!(
+            matches!(trade.status, TradeStatus::Created),
+            "Trade must be in Created status"
+        );
+
+        trade.status = TradeStatus::Cancelled;
+        trade.updated_at = env.ledger().timestamp();
+        Self::clear_pending_amendment(&env, trade_id);
+        Self::save_trade(&env, &key, &trade);
+        Self::update_release_sequence(&env, &trade, |sequence, at| {
+            sequence.cancelled_at = Some(at);
+        });
+
+        TradeCancelledBySellerEvent {
+            trade_id,
+            seller: trade.seller,
         }
         .publish(&env);
         Self::bump_instance_ttl(&env);
@@ -1080,6 +1249,7 @@ impl EscrowContract {
 
         trade.status = TradeStatus::Cancelled;
         trade.updated_at = env.ledger().timestamp();
+        Self::clear_pending_amendment(env, trade.trade_id);
         Self::save_trade(env, &DataKey::Trade(trade.trade_id), trade);
         Self::update_release_sequence(env, trade, |sequence, at| {
             sequence.cancelled_at = Some(at);

@@ -2,6 +2,9 @@
 -- These indexes were identified during schema review to improve query performance
 
 -- Index on Trade.version for optimistic concurrency queries
+ALTER TABLE "Trade"
+  ADD COLUMN IF NOT EXISTS "version" INTEGER NOT NULL DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS "Trade_version_idx" ON "Trade"("version");
 
 -- Index on Dispute.version for optimistic concurrency queries

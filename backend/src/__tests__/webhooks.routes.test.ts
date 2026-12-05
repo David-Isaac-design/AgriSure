@@ -9,7 +9,17 @@ import { createApp } from "../app";
 import { AuthService } from "../services/auth.service";
 import { prisma } from "../lib/db";
 
-jest.mock("../lib/db");
+jest.mock("../lib/db", () => ({
+  prisma: {
+    user: { findUnique: jest.fn() },
+    webhookSubscription: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      delete: jest.fn(),
+    },
+  },
+}));
 jest.mock("../services/auth.service");
 
 describe("Webhooks Routes", () => {
@@ -42,7 +52,7 @@ describe("Webhooks Routes", () => {
       (prisma.webhookSubscription.create as jest.Mock).mockResolvedValue({
         id: 1,
         url: "https://example.com/webhook",
-        events: ["trade.created", "trade.completed"],
+        events: ["trade.funded", "trade.settled"],
         secret: "hashedsecret123",
         isActive: true,
         userId: mockUserId,
@@ -54,19 +64,21 @@ describe("Webhooks Routes", () => {
         .set("Authorization", "Bearer valid.jwt.token")
         .send({
           url: "https://example.com/webhook",
-          events: ["trade.created", "trade.completed"],
+          events: ["trade.funded", "trade.settled"],
         });
 
       expect(response.status).toBe(201);
       expect(response.body).toHaveProperty("id");
       expect(response.body).toHaveProperty("secret");
       expect(response.body.url).toBe("https://example.com/webhook");
-      expect(response.body.events).toEqual(["trade.created", "trade.completed"]);
+      expect(response.body.events).toEqual(["trade.funded", "trade.settled"]);
       expect(prisma.webhookSubscription.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          url: "https://example.com/webhook",
-          events: ["trade.created", "trade.completed"],
-          userId: mockUserId,
+          data: expect.objectContaining({
+            url: "https://example.com/webhook",
+            events: ["trade.funded", "trade.settled"],
+            userId: mockUserId,
+          }),
         })
       );
     });
@@ -87,7 +99,7 @@ describe("Webhooks Routes", () => {
       (prisma.webhookSubscription.create as jest.Mock).mockResolvedValue({
         id: 2,
         url: "https://example.com/webhook",
-        events: ["trade.created"],
+        events: ["trade.funded"],
         secretHash: "hashedcustomsecret",
         isActive: true,
         userId: mockUserId,
@@ -99,8 +111,8 @@ describe("Webhooks Routes", () => {
         .set("Authorization", "Bearer valid.jwt.token")
         .send({
           url: "https://example.com/webhook",
-          events: ["trade.created"],
-          secret: "custom-secret",
+          events: ["trade.funded"],
+          secret: "custom-secret-0123456",
         });
 
       expect(response.status).toBe(201);
@@ -121,11 +133,11 @@ describe("Webhooks Routes", () => {
         .set("Authorization", "Bearer valid.jwt.token")
         .send({
           url: "not-a-valid-url",
-          events: ["trade.created"],
+          events: ["trade.funded"],
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.error).toBeDefined();
+      expect(response.body.message).toBeDefined();
     });
 
     it("should return 400 for empty events array", async () => {
@@ -145,7 +157,7 @@ describe("Webhooks Routes", () => {
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.error).toBeDefined();
+      expect(response.body.message).toBeDefined();
     });
 
     it("should return 401 if not authenticated", async () => {
@@ -153,7 +165,7 @@ describe("Webhooks Routes", () => {
         .post("/webhooks")
         .send({
           url: "https://example.com/webhook",
-          events: ["trade.created"],
+          events: ["trade.funded"],
         });
 
       expect(response.status).toBe(401);
@@ -178,7 +190,7 @@ describe("Webhooks Routes", () => {
         {
           id: 1,
           url: "https://example.com/webhook1",
-          events: ["trade.created"],
+          events: ["trade.funded"],
           isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -186,7 +198,7 @@ describe("Webhooks Routes", () => {
         {
           id: 2,
           url: "https://example.com/webhook2",
-          events: ["trade.completed"],
+          events: ["trade.settled"],
           isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -230,7 +242,7 @@ describe("Webhooks Routes", () => {
       (prisma.webhookSubscription.findUnique as jest.Mock).mockResolvedValue({
         id: 1,
         url: "https://example.com/webhook",
-        events: ["trade.created"],
+        events: ["trade.funded"],
         secretHash: "hashedsecret",
         isActive: true,
         userId: mockUserId,
@@ -289,7 +301,7 @@ describe("Webhooks Routes", () => {
       (prisma.webhookSubscription.findUnique as jest.Mock).mockResolvedValue({
         id: 1,
         url: "https://example.com/webhook",
-        events: ["trade.created"],
+        events: ["trade.funded"],
         secretHash: "hashedsecret",
         isActive: true,
         userId: 999, // Different user

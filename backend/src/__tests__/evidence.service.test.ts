@@ -4,6 +4,7 @@ import {
     EvidenceAccessDeniedError,
     EvidenceTradeNotFoundError,
     EvidenceScanError,
+    computeSha256,
 } from "../services/evidence.service";
 import { EvidenceValidationError } from "../services/evidence.service";
 
@@ -33,7 +34,7 @@ const mockEvidence = [
         filename: "video.mp4",
         mimeType: "video/mp4",
         uploadedBy: BUYER,
-        createdAt: new Date("2026-03-01T00:00:00Z"),
+        createdAt: new Date(),
     },
 ];
 
@@ -82,7 +83,7 @@ describe("EvidenceService", () => {
                 size: 10,
             } as unknown as Express.Multer.File;
 
-            const res = await service.uploadVideoEvidence("trade-001", BUYER, file);
+            const res = await service.uploadVideoEvidence("trade-001", BUYER, file, computeSha256(file.buffer));
             expect(res.cid).toBe("bafycid");
             expect(prisma.tradeEvidence.create).toHaveBeenCalled();
         });
@@ -214,7 +215,7 @@ describe("EvidenceService", () => {
                 filename: "proof-1.mp4",
                 mimeType: "video/mp4",
                 uploadedBy: BUYER.toLowerCase(),
-                createdAt: new Date("2026-03-01T00:00:00Z"),
+                createdAt: new Date(),
             })
             .mockResolvedValueOnce({
                 id: 12,
@@ -223,7 +224,7 @@ describe("EvidenceService", () => {
                 filename: "proof-2.mp4",
                 mimeType: "video/mp4",
                 uploadedBy: SELLER.toLowerCase(),
-                createdAt: new Date("2026-03-01T00:00:01Z"),
+                createdAt: new Date(),
             });
         prisma.tradeEvidence.findMany = jest.fn().mockResolvedValue([
             {
@@ -233,7 +234,7 @@ describe("EvidenceService", () => {
                 filename: "proof-1.mp4",
                 mimeType: "video/mp4",
                 uploadedBy: BUYER.toLowerCase(),
-                createdAt: new Date("2026-03-01T00:00:00Z"),
+                createdAt: new Date(),
             },
             {
                 id: 12,
@@ -242,7 +243,7 @@ describe("EvidenceService", () => {
                 filename: "proof-2.mp4",
                 mimeType: "video/mp4",
                 uploadedBy: SELLER.toLowerCase(),
-                createdAt: new Date("2026-03-01T00:00:01Z"),
+                createdAt: new Date(),
             },
         ]);
 
@@ -253,8 +254,8 @@ describe("EvidenceService", () => {
         }) as Express.Multer.File;
 
         const [first, second] = await Promise.all([
-            service.uploadVideoEvidence(TRADE_ID, BUYER, makeFile("proof-1.mp4")),
-            service.uploadVideoEvidence(TRADE_ID, SELLER, makeFile("proof-2.mp4")),
+            service.uploadVideoEvidence(TRADE_ID, BUYER, makeFile("proof-1.mp4"), computeSha256(makeFile("proof-1.mp4").buffer)),
+            service.uploadVideoEvidence(TRADE_ID, SELLER, makeFile("proof-2.mp4"), computeSha256(makeFile("proof-2.mp4").buffer)),
         ]);
 
         expect(first.evidenceId).toBe(11);
@@ -278,7 +279,7 @@ describe("EvidenceService", () => {
         } as unknown as Express.Multer.File;
 
         await expect(
-            service.uploadVideoEvidence("trade-001", BUYER, file)
+            service.uploadVideoEvidence("trade-001", BUYER, file, computeSha256(file.buffer))
         ).rejects.toBeInstanceOf(EvidenceValidationError);
     });
 
@@ -299,7 +300,7 @@ describe("EvidenceService", () => {
         } as unknown as Express.Multer.File;
 
         await expect(
-            service.uploadVideoEvidence("trade-001", BUYER, file)
+            service.uploadVideoEvidence("trade-001", BUYER, file, computeSha256(file.buffer))
         ).rejects.toBeInstanceOf(EvidenceValidationError);
     });
 
@@ -321,7 +322,7 @@ describe("EvidenceService", () => {
         } as unknown as Express.Multer.File;
 
         await expect(
-            service.uploadVideoEvidence("trade-001", BUYER, file)
+            service.uploadVideoEvidence("trade-001", BUYER, file, computeSha256(file.buffer))
         ).rejects.toBeInstanceOf(EvidenceScanError);
         delete process.env.EVIDENCE_SCAN_REQUIRED;
     });
@@ -344,7 +345,7 @@ describe("EvidenceService", () => {
             size: 10,
         } as unknown as Express.Multer.File;
 
-        await expect(service.uploadVideoEvidence("trade-001", BUYER, file)).resolves.toEqual(
+        await expect(service.uploadVideoEvidence("trade-001", BUYER, file, computeSha256(file.buffer))).resolves.toEqual(
             expect.objectContaining({
                 cid: "bafycid",
             }),

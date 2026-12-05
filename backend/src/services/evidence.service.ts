@@ -386,7 +386,13 @@ export class EvidenceService {
         try {
             return await this.scanner.scan(file);
         } catch (err) {
-            throw new EvidenceScanError();
+            const scanRequired = (
+                process.env.EVIDENCE_SCAN_REQUIRED ?? String(env.EVIDENCE_SCAN_REQUIRED)
+            ).toLowerCase() === "true";
+            if (scanRequired) throw new EvidenceScanError();
+
+            appLogger.warn({ err }, "Evidence scanner unavailable; continuing because scanning is optional");
+            return { clean: true };
         }
     }
 
@@ -395,10 +401,23 @@ export class EvidenceService {
             .split(",")
             .map((base) => base.trim())
             .filter(Boolean);
-        if (explicit.length > 0) {
-            return explicit.map((base) => `${base.replace(/\/$/, "")}/ipfs/${cid}`);
-        }
-        return [this.resolveGatewayUrl(cid)];
+        const candidates = explicit.length > 0
+            ? explicit.map((base) => `${base.replace(/\/$/, "")}/ipfs/${cid}`)
+            : [this.resolveGatewayUrl(cid)];
+        const allowlist = env.IPFS_GATEWAY_ALLOWLIST
+            .split(",")
+            .map((host) => host.trim().toLowerCase())
+            .filter(Boolean);
+
+        return candidates.filter((candidate) => {
+            try {
+                const url = new URL(candidate);
+                if (url.protocol !== "https:") return false;
+                return allowlist.length === 0 || allowlist.includes(url.hostname.toLowerCase());
+            } catch {
+                return false;
+            }
+        });
     }
 
     private isGatewayCircuitOpen(url: string): boolean {

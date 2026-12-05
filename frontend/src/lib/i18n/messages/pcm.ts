@@ -32,6 +32,8 @@ const messages: PartialMessages = {
     assetValue: "Wetin the Goods Worth",
     platformFee: "Platform Fee ({percent}%)",
     networkGasEst: "Network Gas Estimate",
+    netSellerReceipt: "Money Wey Seller Go Receive Net",
+    netBuyerPayment: "Money Wey Buyer Pay Net",
     totalTradeValue: "Total Trade Value",
     stellarPathPayment: "Stellar Path Payment",
     smartContractSecured: "SMART CONTRACT DEY PROTECT AM",

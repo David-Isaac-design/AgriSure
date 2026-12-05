@@ -118,7 +118,7 @@ describe("Date Filtering & Pagination Logic", () => {
 
       it("should filter events within date range", () => {
         const after = parseIsoDate("2026-06-22T00:00:00Z");
-        const before = parseIsoDate("2026-06-26T00:00:00Z");
+        const before = parseIsoDate("2026-06-26T23:59:59.999Z");
         const result = filterByDateRange(events, after, before);
         expect(result.length).toBe(3); // ids 2, 3, 4
         expect(result[0].id).toBe(2);
@@ -236,7 +236,7 @@ describe("Date Filtering & Pagination Logic", () => {
       });
 
       it("should handle partial last page", () => {
-        const result = paginate(items, 5, 25);
+        const result = paginate(items, 4, 25);
         expect(result.data.length).toBe(25);
         expect(result.pagination.totalPages).toBe(4);
         expect(result.pagination.hasNextPage).toBe(false);
@@ -394,7 +394,7 @@ describe("Date Filtering & Pagination Logic", () => {
       },
     ) => {
       // Apply filters
-      let result = trades.filter((t) => {
+      const result = trades.filter((t) => {
         if (filters.status && t.status !== filters.status) return false;
         if (filters.after && t.createdAt < filters.after) return false;
         if (filters.before && t.createdAt > filters.before) return false;

@@ -142,6 +142,17 @@ export const ALERT_REGISTRY: Record<AlertType, AlertRegistryEntry> = {
     // drown the on-call during an already-active incident.
     dedupeWindowMs: 30 * 60_000,
   },
+  dispute_sla_warning: {
+    routing: "ticket",
+    runbookUrl: "docs/runbooks/incident-response.md#severity-levels",
+    description: "A dispute is approaching its response deadline and needs mediator review.",
+    dedupeWindowMs: 6 * 60 * 60_000,
+  },
+  dispute_sla_escalation: {
+    routing: "page",
+    runbookUrl: "docs/runbooks/incident-response.md#severity-levels",
+    description: "A dispute has exceeded its response deadline and requires urgent escalation.",
+  },
 };
 
 export function getAlertRegistryEntry(type: AlertType): AlertRegistryEntry {

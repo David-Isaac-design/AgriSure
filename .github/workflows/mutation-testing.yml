@@ -37,11 +37,13 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
 
@@ -121,8 +123,8 @@ jobs:
         run: cargo install cargo-mutants --locked
 
       - name: Run cargo mutants
-        # Threshold (5% survived) is configured in .cargo-mutants.toml;
-        # cargo-mutants exits non-zero when the threshold is exceeded.
+        # The contracts workflow applies the 5% survival threshold from the
+        # generated outcomes; this job keeps the mutation run/report separate.
         run: cargo mutants --workspace --in-place --output mutants.out
 
       - name: Upload mutation report
@@ -142,7 +144,7 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "Report artifact: cargo-mutants-report-${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Threshold (max survived %): see \`.cargo-mutants.toml\`." >> $GITHUB_STEP_SUMMARY
+            echo "Threshold (max survived %): 5%." >> $GITHUB_STEP_SUMMARY
           else
             echo "Mutation report not found." >> $GITHUB_STEP_SUMMARY
           fi

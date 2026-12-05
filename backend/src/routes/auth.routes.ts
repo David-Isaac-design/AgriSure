@@ -6,6 +6,7 @@ import { authMiddleware } from '../middleware/auth.middleware';
 import { AuthRequest } from '../services/auth.service';
 import { RATE_LIMIT_CONFIG } from '../config/rateLimit';
 import { createIpRateLimiter } from '../lib/rateLimit';
+import { getAdminAllowlistLowercase } from '../lib/accessControl';
 
 const authLimiter = createIpRateLimiter(RATE_LIMIT_CONFIG.auth);
 const refreshLimiter = createIpRateLimiter(RATE_LIMIT_CONFIG.authRefresh);
@@ -18,13 +19,13 @@ const challengeSchema = z.object({
   }),
 });
 
-function isZodError(err: unknown): err is { errors: unknown[] } {
+function isZodError(err: unknown): err is z.ZodError {
   return err instanceof z.ZodError;
 }
 
 function handleAuthError(err: unknown, isVerify: boolean) {
   if (isZodError(err)) {
-    return { status: 400, error: err.errors };
+    return { status: 400, error: err.issues };
   }
   const message = err instanceof Error ? err.message : String(err);
   return { status: isVerify ? 401 : 400, error: message };
@@ -57,6 +58,15 @@ router.post('/verify', authLimiter, async (req, res) => {
     const { status, error } = handleAuthError(err, true);
     res.status(status).json({ error });
   }
+});
+
+router.get('/permissions', authMiddleware, (req: AuthRequest, res) => {
+  const walletAddress = req.user?.walletAddress?.toLowerCase();
+  res.json({
+    isAdmin: walletAddress
+      ? getAdminAllowlistLowercase().has(walletAddress)
+      : false,
+  });
 });
 
 router.post('/logout', authMiddleware, async (req: AuthRequest, res) => {

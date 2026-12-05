@@ -139,6 +139,42 @@ function maskVehicleRegistration(value: string): string {
 export class AuditTrailService {
     constructor(private readonly prisma: AuditDatabase = defaultPrisma as unknown as AuditDatabase) { }
 
+    getCanonicalPayload(tradeId: string, events: TradeEvent[]): CanonicalAuditPayload {
+        return {
+            tradeId,
+            generatedAt: new Date().toISOString(),
+            events: events.map((event) => ({
+                eventType: event.eventType,
+                timestamp: event.timestamp.toISOString(),
+                actor: event.actor,
+                metadata: event.metadata,
+            })),
+        };
+    }
+
+    signPayload(payload: CanonicalAuditPayload): AuditIntegrityMetadata {
+        const { keyId, privateKeyPem } = getAuditSigningConfig();
+        if (!keyId || !privateKeyPem) {
+            throw new AuditSigningConfigError("AUDIT_SIGNING_KEY_ID and AUDIT_SIGNING_PRIVATE_KEY_PEM are required");
+        }
+        const payloadBytes = Buffer.from(JSON.stringify(payload), "utf8");
+        return {
+            algorithm: "ed25519",
+            keyId,
+            payloadHash: crypto.createHash("sha256").update(payloadBytes).digest("hex"),
+            signature: crypto.sign(null, payloadBytes, crypto.createPrivateKey(privateKeyPem)).toString("base64"),
+        };
+    }
+
+    verifyPayload(payload: CanonicalAuditPayload, signatureBase64: string): boolean {
+        const { publicKeyPem } = getAuditSigningConfig();
+        if (!publicKeyPem) {
+            throw new AuditSigningConfigError("AUDIT_SIGNING_PUBLIC_KEY_PEM is required");
+        }
+        const payloadBytes = Buffer.from(JSON.stringify(payload), "utf8");
+        return crypto.verify(null, payloadBytes, crypto.createPublicKey(publicKeyPem), Buffer.from(signatureBase64, "base64"));
+    }
+
     async getTradeHistory(tradeId: string, callerAddress: string): Promise<TradeEvent[]> {
         const trade = await this.prisma.trade.findUnique({
             where: { tradeId },
@@ -252,8 +288,8 @@ export class AuditTrailService {
                 events.push({
                     eventType: "RESOLVED",
                     timestamp: dispute.resolvedAt,
-                    actor: dispute.resolvedBy ?? "system",
-                    metadata: { resolution: dispute.resolution },
+                    actor: dispute.mediatorAddress ?? "system",
+                    metadata: { resolution: dispute.status },
                 });
             }
         }

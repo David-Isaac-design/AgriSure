@@ -70,6 +70,17 @@ pub enum TradeData {
 /// Type alias kept for backward compatibility with callers that use `Trade`.
 pub type Trade = TradeV0;
 
+/// Pending mutually agreed changes to a trade's terms before it is funded.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingTradeAmendment {
+    pub proposer: Address,
+    pub amount: i128,
+    pub buyer_loss_bps: u32,
+    pub seller_loss_bps: u32,
+    pub expires_at: Option<u64>,
+}
+
 /// Admin-configurable caps on deadline extensions (#194).
 ///
 /// Both limits apply together — an extension must satisfy the count cap *and*

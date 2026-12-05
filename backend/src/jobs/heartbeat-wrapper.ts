@@ -29,7 +29,6 @@ export function withHeartbeat(
   return async (job: Job) => {
     const startTime = Date.now();
     let result: any;
-    let error: Error | null = null;
 
     try {
       // Ping job start
@@ -55,7 +54,7 @@ export function withHeartbeat(
 
       return result;
     } catch (err) {
-      error = err as Error;
+      const error = err instanceof Error ? err : new Error(String(err));
       const duration = Date.now() - startTime;
 
       // Ping job failure
@@ -89,7 +88,11 @@ export function withHeartbeat(
  * }
  */
 export function JobHeartbeatDecorator(jobType: JobType) {
-  return function (constructor: Function) {
+  type HeartbeatProcessor = (this: object, job: Job) => Promise<unknown>;
+  type HeartbeatHandler = {
+    prototype: { process: HeartbeatProcessor };
+  };
+  return function (constructor: HeartbeatHandler) {
     const originalProcess = constructor.prototype.process;
 
     constructor.prototype.process = async function (job: Job) {

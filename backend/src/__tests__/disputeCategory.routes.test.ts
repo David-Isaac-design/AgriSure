@@ -1,6 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
+import { Keypair } from "@stellar/stellar-sdk";
 import { createDisputeCategoryRouter } from "../controllers/disputeCategory.controller";
 import { AuthService } from "../services/auth.service";
 
@@ -33,8 +34,8 @@ function buildToken(walletAddress: string, jti: string): string {
 const mockDate = new Date("2026-05-27T00:00:00.000Z");
 
 describe("Dispute Category Routes", () => {
-  const adminAddress = "G" + "A".repeat(55);
-  const userAddress = "G" + "B".repeat(55);
+  const adminAddress = Keypair.random().publicKey();
+  const userAddress = Keypair.random().publicKey();
   let adminToken: string;
   let userToken: string;
 

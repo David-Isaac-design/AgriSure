@@ -75,28 +75,28 @@ enum ChainEventSyncStatus {
 /// - displayName: User's display name
 /// - createdAt: Timestamp of account creation
 model User {
-  id              Int              @id @default(autoincrement())
+  id            Int      @id @default(autoincrement())
   /// Unique wallet address (always stored as lowercase)
-  walletAddress   String           @unique @db.VarChar(255)
-  displayName     String           @db.VarChar(255)
+  walletAddress String   @unique @db.VarChar(255)
+  displayName   String   @db.VarChar(255)
   /// Optional E.164 phone number used for SMS notifications
-  phoneNumber     String?          @db.VarChar(32)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  phoneNumber   String?  @db.VarChar(32)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   // Relations
-  tradesBought    Trade[]          @relation("buyer")
-  tradesSold      Trade[]          @relation("seller")
-  initiatedDisputes Dispute[]      @relation("initiator")
-  vaults          Vault[]
-  goals           Goal[]
-  tradeTemplates  TradeTemplate[]
-  watchlist       UserWatchlist[]
-  refreshTokens   RefreshToken[]
-  wallets         UserWallet[]
-  webhooks        Webhook[]
-  webhookSubscriptions WebhookSubscription[]
-  notifications   InAppNotification[]
+  tradesBought           Trade[]                 @relation("buyer")
+  tradesSold             Trade[]                 @relation("seller")
+  initiatedDisputes      Dispute[]               @relation("initiator")
+  vaults                 Vault[]
+  goals                  Goal[]
+  tradeTemplates         TradeTemplate[]
+  watchlist              UserWatchlist[]
+  refreshTokens          RefreshToken[]
+  wallets                UserWallet[]
+  webhooks               Webhook[]
+  webhookSubscriptions   WebhookSubscription[]
+  notifications          InAppNotification[]
   notificationPreference NotificationPreference?
 
   @@index([walletAddress])
@@ -133,19 +133,20 @@ model Trade {
   updatedAt     DateTime    @updatedAt
 
   // Relations
-  buyer         User             @relation("buyer", fields: [buyerAddress], references: [walletAddress])
-  seller        User             @relation("seller", fields: [sellerAddress], references: [walletAddress])
-  dispute       Dispute?
-  manifest      DeliveryManifest?
-  evidence      TradeEvidence[]
-  notes           TradeNote[]
-  watchlistEntries UserWatchlist[]
+  buyer             User                     @relation("buyer", fields: [buyerAddress], references: [walletAddress])
+  seller            User                     @relation("seller", fields: [sellerAddress], references: [walletAddress])
+  dispute           Dispute?
+  manifest          DeliveryManifest?
+  evidence          TradeEvidence[]
+  notes             TradeNote[]
+  watchlistEntries  UserWatchlist[]
   releaseMilestones EscrowReleaseMilestone[]
 
   @@index([tradeId])
   @@index([buyerAddress])
   @@index([sellerAddress])
   @@index([status])
+  @@index([status, expiresAt, expiredAt])
   @@index([buyerAddress, status, createdAt])
   @@index([sellerAddress, status, createdAt])
 }
@@ -153,15 +154,15 @@ model Trade {
 /// TradeTemplate stores a user's reusable trade terms. The buyer is always the
 /// authenticated user at creation time, so it is intentionally not persisted.
 model TradeTemplate {
-  id              Int      @id @default(autoincrement())
-  userAddress     String   @db.VarChar(255)
-  name            String   @db.VarChar(100)
-  sellerAddress   String   @db.VarChar(255)
-  amountUsdc      String   @db.VarChar(100)
-  buyerLossBps    Int      @default(5000)
-  sellerLossBps   Int      @default(5000)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id            Int      @id @default(autoincrement())
+  userAddress   String   @db.VarChar(255)
+  name          String   @db.VarChar(100)
+  sellerAddress String   @db.VarChar(255)
+  amountUsdc    String   @db.VarChar(100)
+  buyerLossBps  Int      @default(5000)
+  sellerLossBps Int      @default(5000)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user User @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
 
@@ -189,15 +190,15 @@ model UserWatchlist {
 /// - name: Human-readable category name (unique)
 /// - description: Optional description of the category
 model DisputeCategory {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique @db.VarChar(100)
-  description String?   @db.Text
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   // Relations
-  disputes    Dispute[]
+  disputes Dispute[]
 
   @@index([name])
   @@index([isActive])
@@ -211,28 +212,28 @@ model DisputeCategory {
 /// - resolvedAt: Timestamp when the dispute was resolved
 /// - categoryId: Optional reference to a DisputeCategory
 model Dispute {
-  id           Int              @id @default(autoincrement())
-  tradeId      String           @unique @db.VarChar(255)
-  initiator    String           @db.VarChar(255)
-  reason       String           @db.Text
-  status       DisputeStatus    @default(OPEN)
+  id                 Int           @id @default(autoincrement())
+  tradeId            String        @unique @db.VarChar(255)
+  initiator          String        @db.VarChar(255)
+  reason             String        @db.Text
+  status             DisputeStatus @default(OPEN)
   /// Monotonic optimistic concurrency counter for status transitions.
-  version      Int              @default(0)
-  resolvedAt   DateTime?
+  version            Int           @default(0)
+  resolvedAt         DateTime?
   /// Wallet address of the mediator assigned to this dispute (lowercase)
-  mediatorAddress    String?    @db.VarChar(255)
+  mediatorAddress    String?       @db.VarChar(255)
   /// Deadline for evidence submission; extendable by the assigned mediator
   evidenceDeadline   DateTime?
   /// Number of times the evidence deadline has been extended (max 2)
-  deadlineExtensions Int        @default(0)
-  categoryId   Int?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  deadlineExtensions Int           @default(0)
+  categoryId         Int?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   // Relations
-  trade        Trade            @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
-  initiatorUser User            @relation("initiator", fields: [initiator], references: [walletAddress])
-  category     DisputeCategory? @relation(fields: [categoryId], references: [id])
+  trade         Trade            @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
+  initiatorUser User             @relation("initiator", fields: [initiator], references: [walletAddress])
+  category      DisputeCategory? @relation(fields: [categoryId], references: [id])
 
   @@index([tradeId])
   @@index([initiator])
@@ -240,41 +241,43 @@ model Dispute {
   @@index([categoryId])
 }
 
-/// DeliveryManifest — submitted by the seller before shipping.
+/// DeliveryManifest â€” submitted by the seller before shipping.
 /// Sensitive fields (driverName, driverIdNumber) are hashed with SHA-256 before
 /// being sent on-chain; raw values are stored here for mediator review.
 model DeliveryManifest {
-  id                      Int      @id @default(autoincrement())
-  tradeId                 String   @unique @db.VarChar(255)
-  /// Raw (plaintext) driver name — mediator-only access
-  driverName              String   @db.VarChar(255)
+  id                  Int      @id @default(autoincrement())
+  tradeId             String   @unique @db.VarChar(255)
+  /// Raw (plaintext) driver name â€” mediator-only access
+  driverName          String   @db.VarChar(255)
+  /// Encrypted E.164 contact used for delivery coordination.
+  driverPhone         String?  @db.VarChar(255)
   /// Raw driver ID number
-  driverIdNumber          String   @db.VarChar(255)
-  vehicleRegistration     String   @db.VarChar(100)
-  routeDescription        String   @db.Text
-  expectedDeliveryAt      DateTime
-  /// SHA-256 hash of driverName — stored on-chain
-  driverNameHash          String   @db.VarChar(64)
-  /// SHA-256 hash of driverIdNumber — stored on-chain
-  driverIdHash            String   @db.VarChar(64)
-  createdAt               DateTime @default(now())
+  driverIdNumber      String   @db.VarChar(255)
+  vehicleRegistration String   @db.VarChar(100)
+  routeDescription    String   @db.Text
+  expectedDeliveryAt  DateTime
+  /// SHA-256 hash of driverName â€” stored on-chain
+  driverNameHash      String   @db.VarChar(64)
+  /// SHA-256 hash of driverIdNumber â€” stored on-chain
+  driverIdHash        String   @db.VarChar(64)
+  createdAt           DateTime @default(now())
 
   trade Trade @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
 
   @@index([tradeId])
 }
 
-/// TradeEvidence — IPFS-pinned files submitted as delivery evidence
+/// TradeEvidence â€” IPFS-pinned files submitted as delivery evidence
 model TradeEvidence {
-  id          Int      @id @default(autoincrement())
-  tradeId     String   @db.VarChar(255)
-  cid         String   @db.VarChar(255)
-  filename    String   @db.VarChar(255)
-  mimeType    String   @db.VarChar(100)
-  uploadedBy  String   @db.VarChar(255)
-  createdAt   DateTime @default(now())
+  id         Int       @id @default(autoincrement())
+  tradeId    String    @db.VarChar(255)
+  cid        String    @db.VarChar(255)
+  filename   String    @db.VarChar(255)
+  mimeType   String    @db.VarChar(100)
+  uploadedBy String    @db.VarChar(255)
+  createdAt  DateTime  @default(now())
   /// Set when the seller retracts the evidence (soft delete).
-  deletedAt   DateTime?
+  deletedAt  DateTime?
 
   trade Trade @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
 
@@ -289,11 +292,11 @@ model TradeEvidence {
 /// - eventId: The unique on-chain event ID
 /// - processedAt: Timestamp of when the event was processed
 model ProcessedEvent {
-  id              Int      @id @default(autoincrement())
-  ledgerSequence  Int
-  contractId      String   @db.VarChar(255)
-  eventId         String   @db.VarChar(255)
-  processedAt     DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  ledgerSequence Int
+  contractId     String   @db.VarChar(255)
+  eventId        String   @db.VarChar(255)
+  processedAt    DateTime @default(now())
 
   @@unique([ledgerSequence, contractId, eventId])
   @@index([ledgerSequence])
@@ -301,21 +304,21 @@ model ProcessedEvent {
 
 /// ChainEventOutbox model for durable event processing state and retries
 model ChainEventOutbox {
-  id              Int                  @id @default(autoincrement())
-  ledgerSequence  Int
-  contractId      String               @db.VarChar(255)
-  eventId         String               @db.VarChar(255)
-  eventType       String               @db.VarChar(100)
-  tradeId         String               @db.VarChar(255)
-  payload         Json
-  status          ChainEventSyncStatus @default(PENDING)
-  attempts        Int                  @default(0)
-  nextAttemptAt   DateTime             @default(now())
-  lastError       String?              @db.Text
-  deadLetteredAt  DateTime?
-  processedAt     DateTime?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id             Int                  @id @default(autoincrement())
+  ledgerSequence Int
+  contractId     String               @db.VarChar(255)
+  eventId        String               @db.VarChar(255)
+  eventType      String               @db.VarChar(100)
+  tradeId        String               @db.VarChar(255)
+  payload        Json
+  status         ChainEventSyncStatus @default(PENDING)
+  attempts       Int                  @default(0)
+  nextAttemptAt  DateTime             @default(now())
+  lastError      String?              @db.Text
+  deadLetteredAt DateTime?
+  processedAt    DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   @@unique([ledgerSequence, contractId, eventId])
   @@index([status, nextAttemptAt])
@@ -328,16 +331,16 @@ model ChainEventOutbox {
 /// - balanceUsdc: Current balance in USDC (string for precision)
 /// - createdAt: Timestamp of vault creation
 model Vault {
-  id              Int      @id @default(autoincrement())
-  vaultId         String   @unique @db.VarChar(255)
-  ownerAddress    String   @db.VarChar(255)
-  balanceUsdc     String   @default("0") @db.VarChar(100)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id           Int      @id @default(autoincrement())
+  vaultId      String   @unique @db.VarChar(255)
+  ownerAddress String   @db.VarChar(255)
+  balanceUsdc  String   @default("0") @db.VarChar(100)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   // Relations
-  owner           User     @relation(fields: [ownerAddress], references: [walletAddress])
-  goals           Goal[]
+  owner User   @relation(fields: [ownerAddress], references: [walletAddress])
+  goals Goal[]
 
   @@index([vaultId])
   @@index([ownerAddress])
@@ -352,20 +355,20 @@ model Vault {
 /// - status: Goal status (ACTIVE, COMPLETED, CANCELLED)
 /// - createdAt: Timestamp of goal creation
 model Goal {
-  id                  Int         @id @default(autoincrement())
-  goalId              String      @unique @db.VarChar(255)
-  vaultId             String      @db.VarChar(255)
-  userId              Int
-  targetAmountUsdc    String      @db.VarChar(100)
-  currentAmountUsdc   String      @default("0") @db.VarChar(100)
-  deadline            DateTime
-  status              GoalStatus  @default(ACTIVE)
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  id                Int        @id @default(autoincrement())
+  goalId            String     @unique @db.VarChar(255)
+  vaultId           String     @db.VarChar(255)
+  userId            Int
+  targetAmountUsdc  String     @db.VarChar(100)
+  currentAmountUsdc String     @default("0") @db.VarChar(100)
+  deadline          DateTime
+  status            GoalStatus @default(ACTIVE)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   // Relations
-  vault               Vault       @relation(fields: [vaultId], references: [vaultId], onDelete: Cascade)
-  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vault Vault @relation(fields: [vaultId], references: [vaultId], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([goalId])
   @@index([vaultId])
@@ -375,17 +378,17 @@ model Goal {
 
 /// RefreshToken model for tracking active sessions and preventing reuse
 model RefreshToken {
-  id        Int      @id @default(autoincrement())
-  tokenHash String   @unique @db.VarChar(255)
-  jti       String   @unique @db.VarChar(255)
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique @db.VarChar(255)
+  jti       String    @unique @db.VarChar(255)
   userId    Int
   expiresAt DateTime
   /// Set when the token is rotated; presenting a used token again signals theft.
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   // Relations
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tokenHash])
   @@index([jti])
@@ -420,7 +423,7 @@ model Webhook {
   updatedAt   DateTime @updatedAt
 
   // Relations
-  user             User                    @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
+  user             User                     @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
   deliveryAttempts WebhookDeliveryAttempt[]
 
   @@index([userAddress, createdAt])
@@ -440,26 +443,26 @@ model WebhookDeliveryAttempt {
   responseBody String?  @db.Text
 
   // Relations
-  webhook      Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
 
   @@index([webhookId, timestamp])
 }
 
 /// WebhookSubscription stores event subscription endpoints owned by a user.
 model WebhookSubscription {
-  id          Int      @id @default(autoincrement())
-  url         String   @db.VarChar(500)
-  events      String[]
+  id        Int      @id @default(autoincrement())
+  url       String   @db.VarChar(500)
+  events    String[]
   /// HMAC-SHA256 signing key for payloads. Stored raw because the server
   /// must recompute the signature; column kept as "secretHash" for compat.
-  secret      String   @map("secretHash") @db.VarChar(64)
-  isActive    Boolean  @default(true)
-  userId      Int
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  secret    String   @map("secretHash") @db.VarChar(64)
+  isActive  Boolean  @default(true)
+  userId    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deliveries  WebhookDelivery[]
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
 
   @@index([userId])
   @@index([isActive])
@@ -477,7 +480,7 @@ model WebhookDelivery {
   error          String?  @db.Text
   createdAt      DateTime @default(now())
 
-  subscription   WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@index([subscriptionId, createdAt])
 }
@@ -498,7 +501,7 @@ model InAppNotification {
   updatedAt   DateTime @updatedAt
 
   // Relations
-  user        User     @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
+  user User @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
 
   @@index([userAddress, isRead, createdAt])
 }
@@ -509,24 +512,25 @@ model NotificationPreference {
   id          Int      @id @default(autoincrement())
   userAddress String   @unique @db.VarChar(255)
   preferences Json
+  locale      String   @default("en") @db.VarChar(5)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user        User     @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
+  user User @relation(fields: [userAddress], references: [walletAddress], onDelete: Cascade)
 
   @@index([userAddress])
 }
 
-/// TradeNote — private encrypted notes attached to a trade by a buyer or seller.
+/// TradeNote â€” private encrypted notes attached to a trade by a buyer or seller.
 /// Each note is encrypted at rest with AES-256-GCM. Only the author can decrypt
 /// their own notes. Notes are limited to 2000 characters of plaintext.
 model TradeNote {
-  id          Int      @id @default(autoincrement())
-  tradeId     String   @db.VarChar(255)
-  authorAddress String @db.VarChar(255)
+  id            Int      @id @default(autoincrement())
+  tradeId       String   @db.VarChar(255)
+  authorAddress String   @db.VarChar(255)
   /// AES-256-GCM encrypted note content (base64-encoded iv + ciphertext + tag)
-  content     String   @db.Text
-  createdAt   DateTime @default(now())
+  content       String   @db.Text
+  createdAt     DateTime @default(now())
 
   trade Trade @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
 
@@ -535,7 +539,7 @@ model TradeNote {
   @@index([authorAddress])
 }
 
-/// AdminActionAudit — compliance record of admin-initiated actions (e.g. treasury
+/// AdminActionAudit â€” compliance record of admin-initiated actions (e.g. treasury
 /// withdrawals/clawbacks) with an optional operator-supplied reason/note.
 model AdminActionAudit {
   id              Int      @id @default(autoincrement())
@@ -546,7 +550,7 @@ model AdminActionAudit {
   createdAt       DateTime @default(now())
   /// SHA-256 hash of the previous entry's `hash` (empty string for the first entry).
   prevHash        String   @default("") @db.VarChar(64)
-  /// SHA-256 hash of this entry's fields chained to prevHash — see auditChain.ts.
+  /// SHA-256 hash of this entry's fields chained to prevHash â€” see auditChain.ts.
   hash            String   @default("") @db.VarChar(64)
 
   @@index([action, createdAt])
@@ -567,7 +571,7 @@ model EscrowReleaseMilestone {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  trade          Trade     @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
+  trade Trade @relation(fields: [tradeId], references: [tradeId], onDelete: Cascade)
 
   @@unique([tradeId, milestoneIndex])
   @@index([tradeId, dueAt])
@@ -580,7 +584,7 @@ model EscrowReleaseMilestone {
 /// Release and refund submissions can succeed on-chain and then fail before the
 /// DB commit; without a durable intent, the retry looks like a fresh request and
 /// pays out twice. The `idempotencyKey` unique constraint is the enforcement
-/// point — a duplicate insert fails at the database, not in application logic
+/// point â€” a duplicate insert fails at the database, not in application logic
 /// that a crash could skip.
 ///
 /// - idempotencyKey: caller-supplied, or derived from (kind, tradeId, milestone)
@@ -611,31 +615,31 @@ model PayoutIntent {
 
 /// Stream model representing a vested token stream
 model Stream {
-  id              Int          @id @default(autoincrement())
-  streamId        String       @unique @db.VarChar(255)
-  recipient       String       @db.VarChar(255)
-  totalVested     String       @db.VarChar(100)
-  claimed         String       @default("0") @db.VarChar(100)
-  unclaimed       String       @default("0") @db.VarChar(100)
-  pendingClawback String       @default("0") @db.VarChar(100)
+  id                Int          @id @default(autoincrement())
+  streamId          String       @unique @db.VarChar(255)
+  recipient         String       @db.VarChar(255)
+  totalVested       String       @db.VarChar(100)
+  claimed           String       @default("0") @db.VarChar(100)
+  unclaimed         String       @default("0") @db.VarChar(100)
+  pendingClawback   String       @default("0") @db.VarChar(100)
   /// Lifecycle state. Only ACTIVE and SUSPENDED streams can be terminated.
-  status          StreamStatus @default(ACTIVE)
+  status            StreamStatus @default(ACTIVE)
   /// Set when an admin terminates the stream; null while it is still live.
   terminatedAt      DateTime?
-  terminatedBy      String?    @db.VarChar(255)
-  terminationReason String?    @db.Text
+  terminatedBy      String?      @db.VarChar(255)
+  terminationReason String?      @db.Text
   /// Free-form operator labels (e.g. "high-value", "legal-hold") so admins can
   /// group/filter streams in the admin stream list beyond lifecycle status.
-  adminTags       String[]     @default([])
+  adminTags         String[]     @default([])
   /// Set when an admin locks the stream for maintenance; null when unlocked.
   lockedAt          DateTime?
-  lockedBy          String?    @db.VarChar(255)
-  lockReason        String?    @db.Text
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  lockedBy          String?      @db.VarChar(255)
+  lockReason        String?      @db.Text
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   // Relations
-  clawbackEvents  StreamClawbackEvent[]
+  clawbackEvents StreamClawbackEvent[]
 
   @@index([streamId])
   @@index([recipient])
@@ -652,7 +656,7 @@ model StreamClawbackEvent {
   txHash    String   @db.VarChar(255)
   createdAt DateTime @default(now())
 
-  stream    Stream   @relation(fields: [streamId], references: [streamId], onDelete: Cascade)
+  stream Stream @relation(fields: [streamId], references: [streamId], onDelete: Cascade)
 
   @@unique([streamId, txHash])
   @@index([streamId])
@@ -662,25 +666,25 @@ model StreamClawbackEvent {
 /// OrphanDeposit tracks on-chain deposits that arrived without a matching Trade row.
 /// The attach flow links an orphan to its intended trade and writes an audit entry.
 model OrphanDeposit {
-  id            Int       @id @default(autoincrement())
+  id               Int       @id @default(autoincrement())
   /// The ledger sequence number of the deposit event.
-  ledgerSeq     Int
+  ledgerSeq        Int
   /// Transaction hash of the deposit.
-  txHash        String    @unique @db.VarChar(255)
+  txHash           String    @unique @db.VarChar(255)
   /// Depositor wallet address detected from the chain event.
-  depositorAddress String @db.VarChar(255)
+  depositorAddress String    @db.VarChar(255)
   /// Amount in asset's stroops as reported by the contract event.
-  amountRaw     String    @db.VarChar(100)
+  amountRaw        String    @db.VarChar(100)
   /// Asset contract address (e.g. cNGN or USDC contract id).
-  assetId       String    @db.VarChar(255)
+  assetId          String    @db.VarChar(255)
   /// trade_id from the contract event, if emitted (may be null for truly orphaned deposits).
-  contractTradeId String? @db.VarChar(255)
+  contractTradeId  String?   @db.VarChar(255)
   /// Whether an admin has attached this orphan to a real Trade row.
-  resolved      Boolean   @default(false)
+  resolved         Boolean   @default(false)
   /// tradeId of the Trade this was eventually matched to, set by the attach flow.
-  resolvedTradeId String? @db.VarChar(255)
-  detectedAt    DateTime  @default(now())
-  resolvedAt    DateTime?
+  resolvedTradeId  String?   @db.VarChar(255)
+  detectedAt       DateTime  @default(now())
+  resolvedAt       DateTime?
 
   @@index([resolved])
   @@index([depositorAddress])
@@ -689,12 +693,12 @@ model OrphanDeposit {
 
 /// ContractPauseLog tracks pause/unpause events for the guardian emergency stop.
 model ContractPauseLog {
-  id            Int      @id @default(autoincrement())
-  paused        Boolean
-  guardianAddress String @db.VarChar(255)
-  reason        String?  @db.VarChar(500)
-  txHash        String?  @db.VarChar(255)
-  createdAt     DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  paused          Boolean
+  guardianAddress String   @db.VarChar(255)
+  reason          String?  @db.VarChar(500)
+  txHash          String?  @db.VarChar(255)
+  createdAt       DateTime @default(now())
 
   @@index([paused, createdAt])
   @@index([guardianAddress])
@@ -703,27 +707,27 @@ model ContractPauseLog {
 /// JobHeartbeat tracks the last successful execution time for scheduled jobs.
 /// Used to detect missed heartbeats and trigger alerts when jobs silently fail.
 model JobHeartbeat {
-  id              Int      @id @default(autoincrement())
+  id             Int      @id @default(autoincrement())
   /// Unique job identifier (e.g., "reconciliation", "trade-expiry", "webhook")
-  jobType         String   @unique @db.VarChar(100)
+  jobType        String   @unique @db.VarChar(100)
   /// Timestamp of the last successful job execution
-  lastHeartbeat   DateTime @default(now())
+  lastHeartbeat  DateTime @default(now())
   /// Current job status: running|idle|failed
-  status          String   @default("idle") @db.VarChar(50)
+  status         String   @default("idle") @db.VarChar(50)
   /// Expected interval between job runs (milliseconds)
-  intervalMs      Int      @default(86400000) // 24 hours default
+  intervalMs     Int      @default(86400000) // 24 hours default
   /// Next expected heartbeat time (lastHeartbeat + intervalMs)
-  nextExpectedAt  DateTime
+  nextExpectedAt DateTime
   /// Optional error message from last failed run
-  lastError       String?  @db.Text
+  lastError      String?  @db.Text
   /// Number of consecutive failures
-  failureCount    Int      @default(0)
+  failureCount   Int      @default(0)
   /// Timestamp of the last check by the health watchdog
-  lastCheckedAt   DateTime @default(now())
+  lastCheckedAt  DateTime @default(now())
   /// User-provided notes/context about the job
-  notes           String?  @db.VarChar(500)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  notes          String?  @db.VarChar(500)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([jobType])
   @@index([status, nextExpectedAt])
@@ -748,16 +752,16 @@ model JobHeartbeatEvent {
 /// EscrowAudit logs every escrow state transition for compliance and outbox completeness verification.
 /// Records both the previous and new status so gap-detection can verify events were emitted.
 model EscrowAudit {
-  id              Int      @id @default(autoincrement())
-  tradeId         String   @db.VarChar(255)
-  eventType       String   @db.VarChar(100)
-  fromStatus      String?  @db.VarChar(50)
-  toStatus        String   @db.VarChar(50)
-  actor           String?  @db.VarChar(255)
-  contractId      String?  @db.VarChar(255)
-  ledgerSequence  Int?
-  extra           Json?
-  createdAt       DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  tradeId        String   @db.VarChar(255)
+  eventType      String   @db.VarChar(100)
+  fromStatus     String?  @db.VarChar(50)
+  toStatus       String   @db.VarChar(50)
+  actor          String?  @db.VarChar(255)
+  contractId     String?  @db.VarChar(255)
+  ledgerSequence Int?
+  extra          Json?
+  createdAt      DateTime @default(now())
 
   @@index([tradeId])
   @@index([tradeId, createdAt])
@@ -774,6 +778,62 @@ model TradeAuditLog {
   timestamp DateTime @default(now())
   metadata  Json?
 
-  @@map("trade_audit_log")
   @@index([tradeId, timestamp])
+  @@map("trade_audit_log")
+}
+
+/// Cached trust score for a wallet. Recomputed from trades, disputes, and reviews.
+model Reputation {
+  id            Int      @id @default(autoincrement())
+  walletAddress String   @unique @db.VarChar(255)
+  trustScore    Int      @default(50)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([trustScore])
+}
+
+/// A counterparty review submitted after a trade completes or its dispute is resolved.
+model TradeReview {
+  id              String   @id @default(cuid()) @db.VarChar(30)
+  tradeId         String   @db.VarChar(255)
+  reviewerAddress String   @db.VarChar(255)
+  revieweeAddress String   @db.VarChar(255)
+  rating          Int
+  comment         String?  @db.VarChar(500)
+  createdAt       DateTime @default(now())
+
+  @@unique([tradeId, reviewerAddress])
+  @@index([revieweeAddress, createdAt])
+  @@index([tradeId])
+}
+
+/// Membership snapshots used for cooperative authorization and trade exports.
+model CooperativeMember {
+  id            Int      @id @default(autoincrement())
+  cooperativeId String   @db.VarChar(255)
+  walletAddress String   @db.VarChar(255)
+  role          String   @default("MEMBER") @db.VarChar(32)
+  createdAt     DateTime @default(now())
+
+  @@unique([cooperativeId, walletAddress])
+  @@index([walletAddress])
+}
+
+/// Replay-safe record of fees emitted by the escrow contract.
+model FeeLedgerEntry {
+  id             Int      @id @default(autoincrement())
+  tradeId        String   @db.VarChar(255)
+  eventType      String   @db.VarChar(64)
+  ledgerSequence Int
+  contractId     String   @db.VarChar(255)
+  asset          String   @db.VarChar(32)
+  grossAmount    String   @db.VarChar(100)
+  feeAmount      String   @db.VarChar(100)
+  feeBps         Int
+  createdAt      DateTime @default(now())
+
+  @@unique([tradeId, eventType, ledgerSequence])
+  @@index([asset, createdAt])
+  @@index([tradeId])
 }

@@ -6,7 +6,7 @@ name: PR Title Lint
 # can be generated from history (issue #270). See CONTRIBUTING.md.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
     branches:
       - main

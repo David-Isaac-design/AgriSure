@@ -142,8 +142,8 @@ describe("feeComputation — BPS boundary values (mutation killers)", () => {
     // Correct: 9_999 * 100 / 10_000 = 9 (floor of 9.999)
     // Wrong (9_999 divisor): 9_999 * 100 / 9_999 = 100 (exact) → different!
     const r = computeReleaseFee(9_999n, 100);
-    expect(BigInt(r.fee)).toBe(9n); // floor of 9.999
-    expect(BigInt(r.sellerNet)).toBe(9_990n);
+    expect(BigInt(r.fee)).toBe(99n); // floor of 99.99
+    expect(BigInt(r.sellerNet)).toBe(9_900n);
   });
 });
 

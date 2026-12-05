@@ -517,20 +517,20 @@ export class DisputeService {
     const allowlist = getMediatorAllowlist();
     const excluded = new Set<string>([buyerAddress, sellerAddress]);
 
-    const coopMembers = await this.prisma.coopMember.findMany({
-      where: { address: { in: [buyerAddress, sellerAddress] } },
-      select: { coopId: true },
+    const coopMembers = await this.prisma.cooperativeMember.findMany({
+      where: { walletAddress: { in: [buyerAddress, sellerAddress] } },
+      select: { cooperativeId: true },
     });
 
-    const coopIds = coopMembers.map((m: { coopId: string }) => m.coopId);
+    const coopIds = coopMembers.map((m: { cooperativeId: string }) => m.cooperativeId);
 
     if (coopIds.length > 0) {
-      const members = await this.prisma.coopMember.findMany({
-        where: { coopId: { in: coopIds } },
-        select: { address: true },
+      const members = await this.prisma.cooperativeMember.findMany({
+        where: { cooperativeId: { in: coopIds } },
+        select: { walletAddress: true },
       });
       for (const member of members) {
-        excluded.add(member.address);
+        excluded.add(member.walletAddress);
       }
     }
 

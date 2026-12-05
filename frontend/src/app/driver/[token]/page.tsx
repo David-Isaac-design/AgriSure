@@ -73,7 +73,7 @@ function apiBase(): string {
 export default function DriverAttestationPage() {
   const params = useParams<{ token: string }>();
   const token = params?.token ?? '';
-  const copy = useMemo(resolveCopy, []);
+  const copy = useMemo(() => resolveCopy(), []);
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading');
   const [kind, setKind] = useState<AttestationKind | null>(null);

@@ -183,5 +183,9 @@ describe("EventListenerService graceful drain + cursor resume", () => {
     await restarted.pollEvents();
     const request = getEvents.mock.calls[0][0];
     expect(request.startLedger).toBe(106);
+
+    // Both instances start recursive polling during these tests; stop them so
+    // the polling timers cannot outlive the suite.
+    await Promise.all([service.drain(), restarted.drain()]);
   });
 });

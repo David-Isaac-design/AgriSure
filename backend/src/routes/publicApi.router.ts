@@ -9,7 +9,6 @@ import { createTradeExportRouter } from "./trade.export.routes";
 import { createEscrowReleaseRouter } from "./escrow.release.routes";
 import { createEscrowScheduleRouter } from "./escrow.schedule.routes";
 import { createTradeManifestRouter } from "./trade.manifest.routes";
-import { createManifestRouter } from "./manifest.routes";
 import { createTradeNotesRouter } from "./trade.notes.routes";
 import { createEvidenceRouter } from "./evidence.routes";
 import { createAuditTrailRouter } from "./auditTrail.routes";
@@ -78,7 +77,6 @@ export function createPublicApiRouter(): Router {
 
   // Manifest: POST /trades/:id/manifest
   router.use("/trades/:id/manifest", createTradeManifestRouter());
-  router.use("/trades/:id/manifest", createManifestRouter());
 
   // Evidence: GET /trades/:id/evidence and GET /evidence/:cid/stream
   router.use(createEvidenceRouter());

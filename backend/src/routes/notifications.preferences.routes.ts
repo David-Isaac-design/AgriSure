@@ -22,7 +22,7 @@ const localeSchema = z.enum(SUPPORTED_LOCALES);
 const preferencesBodySchema = z.object({
   preferences: preferencesSchema.optional(),
   locale: localeSchema.optional(),
-});
+}).strict();
 
 type Preferences = Record<string, Array<"email" | "push" | "in-app">>;
 

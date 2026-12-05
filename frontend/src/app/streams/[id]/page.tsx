@@ -13,7 +13,7 @@ import {
 
 export default function StreamDetailPage() {
   const params = useParams();
-  const streamId = params.id as string;
+  const streamId = typeof params?.id === "string" ? params.id : "";
   const { token, isAuthenticated, isLoading: authLoading } = useAuth();
   const { canAccessAdmin } = useAdmin();
 

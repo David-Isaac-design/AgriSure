@@ -10,6 +10,7 @@
 
 import request from 'supertest';
 import express from 'express';
+import { Agent as HttpAgent } from 'node:http';
 import { createTradeRouter } from '../routes/trade.routes';
 import { AuthService } from '../services/auth.service';
 import jwt from 'jsonwebtoken';
@@ -32,6 +33,8 @@ import { TradeController } from '../controllers/trade.controller';
 
 const app = express();
 app.use(express.json());
+let server: ReturnType<typeof app.listen>;
+const httpAgent = new HttpAgent({ keepAlive: true, maxSockets: 10 });
 
 // We will manually setup the router to ensure mocks are used
 const mockTradeService = {
@@ -65,6 +68,7 @@ app.use('/trades', router);
 
 const JWT_SECRET = 'performance-test-secret-at-least-32-chars';
 const validBuyer = StellarSdk.Keypair.random().publicKey();
+const validSeller = StellarSdk.Keypair.random().publicKey();
 
 function makeToken(walletAddress: string): string {
   return jwt.sign(
@@ -81,9 +85,20 @@ describe('Backend Performance Load Tests', () => {
   const SLO_95_MS = 200;
   const SLO_99_MS = 500;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    server = app.listen(0);
+    await new Promise<void>((resolve) => server.once('listening', resolve));
     process.env.JWT_SECRET = JWT_SECRET;
     (TradeService.prototype.createPendingTrade as jest.Mock).mockResolvedValue({ tradeId: '1' });
+  });
+
+  afterAll(async () => {
+    if (server.listening) {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+    httpAgent.destroy();
   });
 
   it('should maintain latency within SLO thresholds under concurrent load', async () => {
@@ -93,11 +108,12 @@ describe('Backend Performance Load Tests', () => {
     const runUserSession = async () => {
       for (let i = 0; i < REQUESTS_PER_USER; i++) {
         const start = Date.now();
-        const res = await request(app)
+        const res = await request(server)
           .post('/trades')
+          .agent(httpAgent)
           .set('Authorization', `Bearer ${token}`)
           .send({
-            sellerAddress: StellarSdk.Keypair.random().publicKey(),
+            sellerAddress: validSeller,
             amountUsdc: '100.00',
             buyerLossBps: 5000,
             sellerLossBps: 5000,
@@ -143,8 +159,9 @@ describe('Backend Performance Load Tests', () => {
 
     for (let i = 0; i < iterations; i++) {
       const start = Date.now();
-      const res = await request(app)
+      const res = await request(server)
         .get('/trades/12345678-1234-1234-1234-123456789012') // Valid UUID format
+        .agent(httpAgent)
         .set('Authorization', `Bearer ${token}`);
       
       latencies.push(Date.now() - start);

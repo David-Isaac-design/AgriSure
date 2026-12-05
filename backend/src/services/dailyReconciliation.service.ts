@@ -51,9 +51,12 @@ export class DailyReconciliationService {
   private prisma: ReconciliationPrisma;
   private stellarService: StellarService;
 
-  constructor(prisma: ReconciliationPrisma = defaultPrisma) {
+  constructor(
+    prisma: ReconciliationPrisma = defaultPrisma,
+    stellarService: StellarService = new StellarService(),
+  ) {
     this.prisma = prisma;
-    this.stellarService = new StellarService();
+    this.stellarService = stellarService;
   }
 
   /**

@@ -154,7 +154,7 @@ function AuthRequired({ onConnect, onAuthenticate, isConnected, isLoading }: {
 
 export default function TradeDetailPage() {
   const params = useParams();
-  const tradeId = params.id as string;
+  const tradeId = typeof params?.id === "string" ? params.id : "";
   const { token, address, isAuthenticated, isWalletConnected, isLoading: authLoading, connectWallet, authenticate } = useAuth();
   const { addToast } = useToast();
 

@@ -89,7 +89,7 @@ describe("admin error response standardization (#12)", () => {
   describe("400 validation errors follow {code, message, details}", () => {
     it("returns standardized error for missing required field", async () => {
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({});
 
@@ -100,7 +100,7 @@ describe("admin error response standardization (#12)", () => {
 
     it("returns standardized error for invalid field type", async () => {
       const res = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: "not-a-number" });
 
@@ -111,7 +111,7 @@ describe("admin error response standardization (#12)", () => {
 
     it("returns standardized error for out-of-range value", async () => {
       const res = await request(app)
-        .patch("/admin/contract/fee")
+        .patch("/api/admin/contract/fee")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ feeBps: 9999 });
 
@@ -133,7 +133,7 @@ describe("admin error response standardization (#12)", () => {
   describe("403 forbidden errors follow {code, message, details}", () => {
     it("returns standardized error for non-admin user", async () => {
       const res = await request(app)
-        .get("/admin/features")
+        .get("/api/admin/features")
         .set("Authorization", `Bearer ${outsiderToken}`);
 
       expect(res.status).toBe(403);
@@ -144,7 +144,7 @@ describe("admin error response standardization (#12)", () => {
 
     it("does not leak the admin allowlist in the error body", async () => {
       const res = await request(app)
-        .get("/admin/features")
+        .get("/api/admin/features")
         .set("Authorization", `Bearer ${outsiderToken}`);
 
       expect(res.status).toBe(403);
@@ -152,18 +152,18 @@ describe("admin error response standardization (#12)", () => {
     });
   });
 
-  describe("500 internal errors follow {code, message, details}", () => {
-    it("returns standardized error on unhandled service failure", async () => {
+  describe("classified upstream errors follow {code, message, details}", () => {
+    it("returns a standardized timeout when the Stellar RPC times out", async () => {
       (contractService as any).buildAddMediatorTx.mockRejectedValue(new Error("RPC timeout"));
 
       const res = await request(app)
-        .post("/admin/contract/mediators")
+        .post("/api/admin/contract/mediators")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ mediatorAddress: StellarSdk.Keypair.random().publicKey() });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(504);
       assertStandardErrorShape(res.body);
-      expect(res.body.code).toBe("INTERNAL_ERROR");
+      expect(res.body.code).toBe("SUBMISSION_NETWORK_ERROR");
     });
   });
 });

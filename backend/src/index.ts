@@ -100,14 +100,10 @@ async function startReconciliationCron() {
     appLogger.info("Reconciliation worker started");
 
     // Schedule daily sweep at 02:00 UTC
-    await reconciliationQueue.add(
+    await reconciliationQueue.upsertJobScheduler(
       "daily-sweep",
-      {},
-      {
-        repeat: {
-          pattern: "0 2 * * *",
-        },
-      },
+      { pattern: "0 2 * * *" },
+      { name: "daily-sweep", data: {} },
     );
     appLogger.info("Reconciliation daily sweep scheduled (02:00 UTC)");
   } catch (error) {
@@ -127,14 +123,10 @@ async function startPiiScanCron() {
 
     // Weekly sweep, Sunday 03:00 UTC — offset from the reconciliation sweep
     // to avoid contending for the same Redis connection/CPU window.
-    await piiScanQueue.add(
+    await piiScanQueue.upsertJobScheduler(
       "weekly-scan",
-      {},
-      {
-        repeat: {
-          pattern: "0 3 * * 0",
-        },
-      },
+      { pattern: "0 3 * * 0" },
+      { name: "weekly-scan", data: {} },
     );
     appLogger.info("PII log scan scheduled (Sundays 03:00 UTC)");
   } catch (error) {
@@ -194,7 +186,7 @@ async function bootstrap() {
     const services: Shutdownable[] = [
       {
         name: "event-listener",
-        stop: () => eventListenerService.drain(),
+        stop: async () => { await eventListenerService.drain(); },
       },
       {
         name: "reconciliation-worker",
@@ -218,7 +210,7 @@ async function bootstrap() {
           await closeAllQueueConnections();
         },
       },
-      { name: "redis", stop: () => redis.quit() },
+      { name: "redis", stop: async () => { await redis.quit(); } },
       { name: "database", stop: () => prisma.$disconnect() },
     ];
     await shutDownOrchestrator.shutdown(signal, server, services);

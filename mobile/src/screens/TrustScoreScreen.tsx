@@ -105,11 +105,6 @@ export default function TrustScoreScreen({ route, navigation }: Props) {
       .finally(() => setLoading(false));
   }, [address, token]);
 
-  const overallColor = (s: number) => {
-    if (s >= 80) return '#16A34A';
-    if (s >= 50) return '#D97706';
-    return '#DC2626';
-  };
 
   const breakdown = data?.breakdown;
   const metrics: Metric[] = breakdown

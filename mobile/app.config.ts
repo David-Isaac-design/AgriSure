@@ -1,4 +1,4 @@
-import { ExpoConfig, getDefaultConfig } from 'expo/config';
+import type { ExpoConfig } from 'expo/config';
 
 // Deep-link scheme + universal/app-link hosts. Keep in step with
 // src/constants/links.ts and frontend/public/.well-known/* (issue #261).
@@ -11,27 +11,21 @@ const APP_VARIANT = process.env.APP_VARIANT ?? 'development';
 const IS_PRODUCTION = APP_VARIANT === 'production';
 
 const config: ExpoConfig = {
-  ...getDefaultConfig(__dirname),
   name: IS_PRODUCTION ? 'Amana' : `Amana (${APP_VARIANT})`,
   slug: 'amana-mobile',
   version: '0.1.0',
   scheme: APP_SCHEME,
   orientation: 'portrait',
-  icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   newArchEnabled: true,
   entryPoint: './src/index.tsx',
   ios: {
-    supportsTabletMode: true,
+    supportsTablet: true,
     bundleIdentifier: 'com.amana.mobile',
     associatedDomains: LINK_HOSTS.map((h) => `applinks:${h}`),
   },
   android: {
     package: 'com.amana.mobile',
-    adaptiveIcon: {
-      foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#ffffff',
-    },
     intentFilters: [
       {
         action: 'VIEW',
@@ -49,10 +43,12 @@ const config: ExpoConfig = {
       },
     ],
   },
-  web: {
-    favicon: './assets/favicon.png',
-  },
   plugins: [
+    'expo-secure-store',
+    'expo-notifications',
+    'expo-localization',
+    'expo-sqlite',
+    'expo-status-bar',
     [
       'expo-image-picker',
       {

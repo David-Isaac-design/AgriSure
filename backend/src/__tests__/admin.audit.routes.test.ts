@@ -120,13 +120,20 @@ describe("Admin Audit Routes", () => {
       expect(mockAdminAuditService.list).not.toHaveBeenCalled();
     });
 
-    it("returns 403 with the legacy admin-forbidden envelope for non-admin users", async () => {
+    it("returns 403 with the structured admin-forbidden envelope for non-admin users", async () => {
       const res = await request(app)
         .get("/api/admin/audit")
         .set("Authorization", `Bearer ${nonAdminToken}`);
 
       expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: "Forbidden: admin access required" });
+      expect(res.body).toEqual(expect.objectContaining({
+        code: "AUTH_ERROR",
+        message: "Forbidden: admin access required",
+        error: "Forbidden: admin access required",
+        details: {},
+        path: "/api/admin/audit",
+      }));
+      expect(res.body.timestamp).toEqual(expect.any(String));
       expect(mockAdminAuditService.list).not.toHaveBeenCalled();
     });
   });

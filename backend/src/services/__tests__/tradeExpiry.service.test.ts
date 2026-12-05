@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+const vi = jest;
 import { TradeExpiryService } from '../tradeExpiry.service';
 import { TradeStatus } from '@prisma/client';
 
@@ -8,13 +8,13 @@ vi.mock('../../jobs/queue', () => ({
 
 function makePrisma(overrides: Partial<{
   findMany: ReturnType<typeof vi.fn>;
-  updateMany: ReturnType<typeof vi.fn>;
+  queryRaw: ReturnType<typeof vi.fn>;
   count: ReturnType<typeof vi.fn>;
 }> = {}) {
   return {
+    $queryRaw: overrides.queryRaw ?? vi.fn().mockResolvedValue([{ id: 1 }]),
     trade: {
       findMany: overrides.findMany ?? vi.fn().mockResolvedValue([]),
-      updateMany: overrides.updateMany ?? vi.fn().mockResolvedValue({ count: 1 }),
       count: overrides.count ?? vi.fn().mockResolvedValue(0),
     },
   };
@@ -40,8 +40,8 @@ describe('TradeExpiryService.sweepExpiredTrades', () => {
       status: TradeStatus.FUNDED,
       version: 3,
     };
-    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-    const db = makePrisma({ findMany: vi.fn().mockResolvedValue([fakeTrade]), updateMany });
+    const queryRaw = vi.fn().mockResolvedValue([{ id: fakeTrade.id }]);
+    const db = makePrisma({ findMany: vi.fn().mockResolvedValue([fakeTrade]), queryRaw });
     const service = new TradeExpiryService(db as never);
 
     const result = await service.sweepExpiredTrades();
@@ -49,15 +49,10 @@ describe('TradeExpiryService.sweepExpiredTrades', () => {
     expect(result.scanned).toBe(1);
     expect(result.expired).toBe(1);
     expect(result.errors).toBe(0);
-    expect(updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: 1, version: 3 }),
-        data: expect.objectContaining({ status: TradeStatus.EXPIRED }),
-      }),
-    );
+    expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('counts errors when updateMany throws', async () => {
+  it('counts errors when the batched expiry update throws', async () => {
     const fakeTrade = {
       id: 2,
       tradeId: 'trade-fail',
@@ -67,8 +62,8 @@ describe('TradeExpiryService.sweepExpiredTrades', () => {
       status: TradeStatus.CREATED,
       version: 0,
     };
-    const updateMany = vi.fn().mockRejectedValue(new Error('db error'));
-    const db = makePrisma({ findMany: vi.fn().mockResolvedValue([fakeTrade]), updateMany });
+    const queryRaw = vi.fn().mockRejectedValue(new Error('db error'));
+    const db = makePrisma({ findMany: vi.fn().mockResolvedValue([fakeTrade]), queryRaw });
     const service = new TradeExpiryService(db as never);
 
     const result = await service.sweepExpiredTrades();

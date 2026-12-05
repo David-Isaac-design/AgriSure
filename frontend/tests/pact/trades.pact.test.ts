@@ -1,7 +1,9 @@
+/** @jest-environment node */
+
 import { PactV3, MatchersV3 } from '@pact-foundation/pact';
 import { tradesApi } from '@/lib/api/trades';
 
-const { like, eachLike, term, datetime } = MatchersV3;
+const { like, eachLike, regex, datetime } = MatchersV3;
 
 describe('Trades API Pact Consumer Tests', () => {
   const provider = new PactV3({
@@ -10,7 +12,34 @@ describe('Trades API Pact Consumer Tests', () => {
     dir: './tests/pact/pacts',
   });
 
-  const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock-token';
+  const mockWalletAddress = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
+  const mockSellerAddress = 'GB4CNYSIQTKZOWN2ZBKZBYI76U3WIYYYYA7OIAUGU5HHBEDXHU7M7IM7';
+  const mockToken = [
+    Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+    Buffer.from(JSON.stringify({
+      sub: mockWalletAddress,
+      walletAddress: mockWalletAddress,
+      jti: 'pact-consumer-jti',
+      tv: 0,
+      iss: 'amana',
+      aud: 'amana-api',
+    })).toString('base64url'),
+    'pact-signature',
+  ].join('.');
+  const originalVersionPrefix = process.env.NEXT_PUBLIC_API_VERSION_PREFIX;
+
+  beforeAll(() => {
+    // The provider test mounts the compatibility router at /trades.
+    process.env.NEXT_PUBLIC_API_VERSION_PREFIX = '';
+  });
+
+  afterAll(() => {
+    if (originalVersionPrefix === undefined) {
+      delete process.env.NEXT_PUBLIC_API_VERSION_PREFIX;
+    } else {
+      process.env.NEXT_PUBLIC_API_VERSION_PREFIX = originalVersionPrefix;
+    }
+  });
 
   describe('POST /trades - Create Trade', () => {
     it('creates a trade and returns tradeId and unsignedXdr', async () => {
@@ -25,7 +54,7 @@ describe('Trades API Pact Consumer Tests', () => {
             'Content-Type': 'application/json',
           },
           body: {
-            sellerAddress: 'GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3',
+            sellerAddress: mockSellerAddress,
             amountUsdc: '100.00',
             buyerLossBps: 5000,
             sellerLossBps: 5000,
@@ -35,23 +64,17 @@ describe('Trades API Pact Consumer Tests', () => {
           status: 201,
           headers: { 'Content-Type': 'application/json' },
           body: {
-            tradeId: term({
-              matcher: '\\d+',
-              generate: '4294967297',
-            }),
-            unsignedXdr: term({
-              matcher: '[A-Za-z0-9+/=]+',
-              generate: 'AAAAAXNvbWUtY3JlYXRlLXRyYWRlLXhkcg==',
-            }),
+            tradeId: regex('\\d+', '4294967297'),
+            unsignedXdr: regex('[A-Za-z0-9+/=]+', 'AAAAAXNvbWUtY3JlYXRlLXRyYWRlLXhkcg=='),
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.create(mockToken, {
-          sellerAddress: 'GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3',
+          sellerAddress: mockSellerAddress,
           amountUsdc: '100.00',
           buyerLossBps: 5000,
           sellerLossBps: 5000,
@@ -61,9 +84,9 @@ describe('Trades API Pact Consumer Tests', () => {
         expect(result).toHaveProperty('unsignedXdr');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -81,30 +104,26 @@ describe('Trades API Pact Consumer Tests', () => {
             Authorization: `Bearer ${mockToken}`,
             'Content-Type': 'application/json',
           },
-          body: {},
         })
         .willRespondWith({
           status: 200,
           headers: { 'Content-Type': 'application/json' },
           body: {
-            unsignedXdr: term({
-              matcher: '[A-Za-z0-9+/=]+',
-              generate: 'AAAAAXNvbWUtZGVwb3NpdC10eC14ZHI=',
-            }),
+            unsignedXdr: regex('[A-Za-z0-9+/=]+', 'AAAAAXNvbWUtZGVwb3NpdC10eC14ZHI='),
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.deposit(mockToken, '4294967297');
         expect(result).toHaveProperty('unsignedXdr');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -122,30 +141,26 @@ describe('Trades API Pact Consumer Tests', () => {
             Authorization: `Bearer ${mockToken}`,
             'Content-Type': 'application/json',
           },
-          body: {},
         })
         .willRespondWith({
           status: 200,
           headers: { 'Content-Type': 'application/json' },
           body: {
-            unsignedXdr: term({
-              matcher: '[A-Za-z0-9+/=]+',
-              generate: 'AAAAAXNvbWUtY29uZmlybS14ZHI=',
-            }),
+            unsignedXdr: regex('[A-Za-z0-9+/=]+', 'AAAAAXNvbWUtY29uZmlybS14ZHI='),
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.confirmDelivery(mockToken, '4294967297');
         expect(result).toHaveProperty('unsignedXdr');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -163,30 +178,26 @@ describe('Trades API Pact Consumer Tests', () => {
             Authorization: `Bearer ${mockToken}`,
             'Content-Type': 'application/json',
           },
-          body: {},
         })
         .willRespondWith({
           status: 200,
           headers: { 'Content-Type': 'application/json' },
           body: {
-            unsignedXdr: term({
-              matcher: '[A-Za-z0-9+/=]+',
-              generate: 'AAAAAXNvbWUtcmVsZWFzZS14ZHI=',
-            }),
+            unsignedXdr: regex('[A-Za-z0-9+/=]+', 'AAAAAXNvbWUtcmVsZWFzZS14ZHI='),
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.releaseFunds(mockToken, '4294967297');
         expect(result).toHaveProperty('unsignedXdr');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -213,16 +224,13 @@ describe('Trades API Pact Consumer Tests', () => {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
           body: {
-            unsignedXdr: term({
-              matcher: '[A-Za-z0-9+/=]+',
-              generate: 'AAAAAXNvbWUtZGlzcHV0ZS14ZHI=',
-            }),
+            unsignedXdr: regex('[A-Za-z0-9+/=]+', 'AAAAAXNvbWUtZGlzcHV0ZS14ZHI='),
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.initiateDispute(
           mockToken,
@@ -233,9 +241,9 @@ describe('Trades API Pact Consumer Tests', () => {
         expect(result).toHaveProperty('unsignedXdr');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -259,8 +267,8 @@ describe('Trades API Pact Consumer Tests', () => {
           body: {
             tradeId: '4294967297',
             buyerAddress: like('GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU'),
-            sellerAddress: like('GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3'),
-            amountUsdc: '100.00',
+            sellerAddress: like(mockSellerAddress),
+            amountCngn: '100.00',
             buyerLossBps: 5000,
             sellerLossBps: 5000,
             status: 'CREATED',
@@ -270,8 +278,8 @@ describe('Trades API Pact Consumer Tests', () => {
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.get(mockToken, '4294967297');
         expect(result.tradeId).toBe('4294967297');
@@ -280,9 +288,9 @@ describe('Trades API Pact Consumer Tests', () => {
         expect(result).toHaveProperty('status');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -308,8 +316,8 @@ describe('Trades API Pact Consumer Tests', () => {
             items: eachLike({
               tradeId: '4294967297',
               buyerAddress: like('GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU'),
-              sellerAddress: like('GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3'),
-              amountUsdc: '100.00',
+              sellerAddress: like(mockSellerAddress),
+              amountCngn: '100.00',
               buyerLossBps: 5000,
               sellerLossBps: 5000,
               status: 'CREATED',
@@ -326,17 +334,17 @@ describe('Trades API Pact Consumer Tests', () => {
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.list(mockToken, { page: 1, limit: 10 });
         expect(result.items).toBeDefined();
         expect(result.pagination).toBeDefined();
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });
@@ -359,14 +367,14 @@ describe('Trades API Pact Consumer Tests', () => {
           headers: { 'Content-Type': 'application/json' },
           body: {
             totalTrades: 10,
-            totalVolume: 250000,
+            totalVolume: '250000.0000000',
             openTrades: 3,
           },
         });
 
       await provider.executeTest(async (mockServer) => {
-        const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        process.env.NEXT_PUBLIC_API_BASE_URL = mockServer.url;
+        const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+        process.env.NEXT_PUBLIC_API_URL = mockServer.url;
 
         const result = await tradesApi.getStats(mockToken);
         expect(result).toHaveProperty('totalTrades');
@@ -374,9 +382,9 @@ describe('Trades API Pact Consumer Tests', () => {
         expect(result).toHaveProperty('openTrades');
 
         if (originalBaseUrl) {
-          process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+          process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
         } else {
-          delete process.env.NEXT_PUBLIC_API_BASE_URL;
+          delete process.env.NEXT_PUBLIC_API_URL;
         }
       });
     });

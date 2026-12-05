@@ -36,6 +36,24 @@ function extractRuleRegexes(tomlContent: string): Map<string, string> {
   return rules;
 }
 
+// Apply the configured rule-level secret allowlists as Gitleaks does. Go's
+// RE2 has no negative lookahead, so placeholder filtering lives here instead.
+function detectsRule(content: string, ruleId: string, sample: string): boolean {
+  const block = content.split(/\[\[rules\]\]/).slice(1)
+    .find((entry) => entry.match(/id\s*=\s*"([^"]+)"/)?.[1] === ruleId);
+  if (!block) throw new Error(`Missing rule ${ruleId}`);
+  const pattern = extractRuleRegexes(content).get(ruleId)!;
+  const match = new RegExp(pattern).exec(sample);
+  if (!match) return false;
+  const group = Number(block.match(/secretGroup\s*=\s*(\d+)/)?.[1] ?? 0);
+  const allowlist = block.split('[[rules.allowlists]]')[1];
+  if (!allowlist) return true;
+  const expressions = allowlist.match(/regexes\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+  const target = /regexTarget\s*=\s*"secret"/.test(allowlist) ? match[group] : match[0];
+  return !Array.from(expressions.matchAll(/'''([\s\S]*?)'''/g))
+    .some((entry) => new RegExp(entry[1]).test(target));
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 (gitleaksExists ? describe : describe.skip)('.gitleaks.toml file', () => {
@@ -61,8 +79,13 @@ function extractRuleRegexes(tomlContent: string): Map<string, string> {
 
   it('includes allowlists for example files and test dirs', () => {
     const content = fs.readFileSync(GITLEAKS_TOML, 'utf8');
-    expect(content).toMatch(/\.env\.\*\.example/);
-    expect(content).toMatch(/__tests__/);
+    const paths = content.match(/paths\s*=\s*\[([\s\S]*?)^\]/m)![1];
+    const allowed = (file: string) => Array.from(paths.matchAll(/'''([\s\S]*?)'''/g))
+      .some((entry) => new RegExp(entry[1]).test(file));
+    expect(allowed('backend/.env.production.example')).toBe(true);
+    expect(allowed('backend/src/__tests__/fixture.ts')).toBe(true);
+    expect(allowed('backend/.env.production')).toBe(false);
+    expect(allowed('backend/src/config/production.ts')).toBe(false);
   });
 });
 
@@ -75,6 +98,10 @@ function extractRuleRegexes(tomlContent: string): Map<string, string> {
   });
 
   const shouldDetect: Array<{ ruleId: string; sample: string }> = [
+    {
+      ruleId: 'amana-jwt-secret',
+      sample: 'JWT_SECRET=real-value-that-must-trigger-the-scanner',
+    },
     {
       ruleId: 'stellar-secret-key',
       // Valid Stellar secret key format: S + 55 uppercase base32 chars
@@ -103,6 +130,7 @@ function extractRuleRegexes(tomlContent: string): Map<string, string> {
     expect(pattern).toBeDefined();
     const regex = new RegExp(pattern!);
     expect(regex.test(sample)).toBe(true);
+    expect(detectsRule(fs.readFileSync(GITLEAKS_TOML, 'utf8'), ruleId, sample)).toBe(true);
   });
 });
 
@@ -150,8 +178,7 @@ describe('Custom rule patterns — false positives (should NOT detect)', () => {
   it.each(shouldNotDetect)('rule "$ruleId" ignores: $sample ($reason)', ({ ruleId, sample }) => {
     const pattern = rules.get(ruleId);
     expect(pattern).toBeDefined();
-    const regex = new RegExp(pattern!);
-    expect(regex.test(sample)).toBe(false);
+    expect(detectsRule(fs.readFileSync(GITLEAKS_TOML, 'utf8'), ruleId, sample)).toBe(false);
   });
 });
 

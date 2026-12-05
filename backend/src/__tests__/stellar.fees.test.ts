@@ -2,15 +2,15 @@ import request from "supertest";
 import { createApp } from "../app";
 import express from "express";
 
-const mockFeeStats = jest.fn();
-
 jest.mock("../config/stellar", () => ({
   horizonServer: {
-    feeStats: mockFeeStats,
+    feeStats: jest.fn(),
   },
   sorobanRpcClient: {},
   networkPassphrase: "Test SDF Network ; September 2015",
 }));
+
+const mockFeeStats = require("../config/stellar").horizonServer.feeStats as jest.Mock;
 
 describe("GET /stellar/fees", () => {
   let app: express.Application;

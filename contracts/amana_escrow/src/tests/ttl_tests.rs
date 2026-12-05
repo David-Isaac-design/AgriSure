@@ -299,7 +299,7 @@ mod ttl_tests {
     }
 
     /// Format stroops as XLM with 7 decimal places (integer math, no floats).
-    fn stroops_to_xlm_string(stroops: u64) -> String {
+    fn stroops_to_xlm_string(stroops: u64) -> std::string::String {
         let whole = stroops / STROOPS_PER_XLM;
         let frac = stroops % STROOPS_PER_XLM;
         // Build a fixed-width 7-digit fractional part.
@@ -312,12 +312,9 @@ mod ttl_tests {
             digits[i] = (rem % 10) as u8;
             rem /= 10;
         }
-        let mut s = String::from_str(&Env::default(), "");
-        let _ = s;
-        // Compose using soroban String concatenation is awkward; return a
-        // plain Rust String instead for test output.
-        let mut out = alloc::string::String::new();
-        out.push_str(&alloc::format!("{whole}."));
+        // Compose using a plain Rust string for test output.
+        let mut out = std::string::String::new();
+        out.push_str(&std::format!("{whole}."));
         for d in digits.iter() {
             out.push((b'0' + d) as char);
         }
@@ -329,7 +326,7 @@ mod ttl_tests {
     fn print_rent_row(path: &str, entries: u64, bytes: u64) {
         let stroops = estimate_rent_stroops(bytes);
         let xlm = stroops_to_xlm_string(stroops);
-        alloc::println!(
+        std::println!(
             "rent_benchmark | {path:<16} | entries={entries:<3} | bytes={bytes:<6} | rent={stroops:<12} stroops | {xlm}"
         );
     }
@@ -351,7 +348,8 @@ mod ttl_tests {
             &None,
         );
         client.deposit(&trade_id);
-        client.release(&trade_id, &ctx.buyer);
+        client.confirm_delivery(&trade_id);
+        client.release_funds(&trade_id, &ctx.buyer);
 
         assert!(matches!(
             client.get_trade(&trade_id).status,
@@ -456,10 +454,10 @@ mod ttl_tests {
     // -----------------------------------------------------------------------
     #[test]
     fn rent_benchmark_summary_table() {
-        alloc::println!("\n=== Storage rent benchmark (issue #365) ===");
-        alloc::println!("rent_fee_per_byte_per_ledger = {RENT_FEE_PER_BYTE_PER_LEDGER} stroop");
-        alloc::println!("rent_duration_ledgers        = {RENT_DURATION_LEDGERS}");
-        alloc::println!("stroops_per_xlm              = {STROOPS_PER_XLM}\n");
+        std::println!("\n=== Storage rent benchmark (issue #365) ===");
+        std::println!("rent_fee_per_byte_per_ledger = {RENT_FEE_PER_BYTE_PER_LEDGER} stroop");
+        std::println!("rent_duration_ledgers        = {RENT_DURATION_LEDGERS}");
+        std::println!("stroops_per_xlm              = {STROOPS_PER_XLM}\n");
 
         let paths: [(&str, u64, u64); 3] = [
             (
@@ -493,6 +491,6 @@ mod ttl_tests {
         for (path, entries, bytes) in paths.iter() {
             print_rent_row(path, *entries, *bytes);
         }
-        alloc::println!("=== end storage rent benchmark ===\n");
+        std::println!("=== end storage rent benchmark ===\n");
     }
 }

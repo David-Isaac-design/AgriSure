@@ -102,12 +102,12 @@ export const notificationTemplates: Record<NotificationLocale, Record<TradeLifec
   },
   ig: {
     "trade.created": "E mepụtara ahịa gị {{tradeId}}.",
-    "trade.funded": "E tinyela ego n\'ahịa gị {{tradeId}}.",
+    "trade.funded": "E tinyela ego n'ahịa gị {{tradeId}}.",
     "trade.shipped": "E zigara ahịa gị {{tradeId}}.",
     "trade.delivered": "E nyefere ahịa gị {{tradeId}}.",
     "trade.completed": "E mechara ahịa gị {{tradeId}}.",
     "trade.cancelled": "E kagburu ahịa gị {{tradeId}}.",
-    "trade.disputed": "E nwere esemokwu n\'ahịa gị {{tradeId}}.",
+    "trade.disputed": "E nwere esemokwu n'ahịa gị {{tradeId}}.",
     "trade.refunded": "E weghachiri ego ahịa gị {{tradeId}}.",
   },
   pcm: {

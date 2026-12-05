@@ -27,6 +27,38 @@ pub struct TradeCreatedEvent {
     pub amount: i128,
 }
 
+/// Emitted when a buyer or seller proposes updated terms before funding.
+#[contractevent(topics = ["AMDPRP"])]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TradeAmendmentProposedEvent {
+    pub trade_id: u64,
+    pub proposer: Address,
+    pub amount: i128,
+    pub buyer_loss_bps: u32,
+    pub seller_loss_bps: u32,
+    pub expires_at: Option<u64>,
+}
+
+/// Emitted after the counter-party accepts a proposed amendment.
+#[contractevent(topics = ["AMDACC"])]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TradeAmendmentAcceptedEvent {
+    pub trade_id: u64,
+    pub acceptor: Address,
+    pub amount: i128,
+    pub buyer_loss_bps: u32,
+    pub seller_loss_bps: u32,
+    pub expires_at: Option<u64>,
+}
+
+/// Emitted when either party withdraws or rejects a pending amendment.
+#[contractevent(topics = ["AMDWDR"])]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TradeAmendmentWithdrawnEvent {
+    pub trade_id: u64,
+    pub caller: Address,
+}
+
 #[contractevent(topics = ["TRDFND"])]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TradeFundedEvent {
@@ -48,6 +80,14 @@ pub struct TradeCancelledEvent {
 pub struct TradeCancelledByBuyerEvent {
     pub trade_id: u64,
     pub buyer: Address,
+}
+
+/// Emitted when a seller cancels a trade before it is funded.
+#[contractevent(topics = ["TCNBSL"])]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TradeCancelledBySellerEvent {
+    pub trade_id: u64,
+    pub seller: Address,
 }
 
 #[contractevent(topics = ["UPGRAD"])]

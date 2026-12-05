@@ -49,7 +49,15 @@ export const adminMiddleware = async (
     } catch {
       // Ignore telemetry failure in mock/test
     }
-    res.status(403).json({ error: "Forbidden: admin access required" });
+    const message = "Forbidden: admin access required";
+    res.status(403).json({
+      code: ErrorCode.AUTH_ERROR,
+      message,
+      details: {},
+      timestamp: new Date().toISOString(),
+      path: req.path,
+      error: message,
+    });
     return;
   }
 

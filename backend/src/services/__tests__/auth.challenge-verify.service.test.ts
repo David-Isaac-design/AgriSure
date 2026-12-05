@@ -129,6 +129,7 @@ describe('AuthService challenge/verify flow', () => {
         iat: issuedAt,
         nbf: issuedAt,
         exp: issuedAt + 86_400,
+        tv: 0,
       },
       'jwt-secret',
       { algorithm: 'HS256' },

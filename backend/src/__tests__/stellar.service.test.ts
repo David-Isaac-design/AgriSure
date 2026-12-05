@@ -1,6 +1,6 @@
 import { __resetRetrySleepForTests, __setRetrySleepForTests } from "../lib/retry";
 import { StellarService } from "../services/stellar.service";
-import { StrKey, Account, Operation, Asset, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, Account, Operation, Asset, TransactionBuilder } from "@stellar/stellar-sdk";
 import { TOKEN_CONFIG } from "../config/token";
 
 jest.mock("../config/stellar", () => ({
@@ -15,15 +15,17 @@ jest.mock("../config/stellar", () => ({
 
 describe("StellarService network resilience", () => {
   const sleepMock = jest.fn().mockResolvedValue(undefined);
-  const validKey = "TEST_PUBLIC_KEY_FOR_MOCK";
+  const validKey = Keypair.random().publicKey();
+  const sourceAccount = Keypair.random().publicKey();
+  const destinationAccount = Keypair.random().publicKey();
   let loadAccountMock: jest.Mock;
 
   beforeEach(() => {
     __setRetrySleepForTests(sleepMock);
+    jest.spyOn(Math, "random").mockReturnValue(1);
     const { horizonServer } = require("../config/stellar");
     loadAccountMock = horizonServer.loadAccount;
     loadAccountMock.mockReset();
-    jest.spyOn(StrKey, "isValidEd25519PublicKey").mockImplementation((value) => value === validKey);
     sleepMock.mockClear();
   });
 
@@ -52,7 +54,7 @@ describe("StellarService network resilience", () => {
     const service = new StellarService();
     await expect(service.getAccountBalance(validKey)).resolves.toBe("12.34");
     expect(loadAccountMock).toHaveBeenCalledTimes(2);
-    expect(sleepMock).toHaveBeenCalledWith(1000);
+    expect(sleepMock).toHaveBeenCalledWith(200);
   });
 
   it("retries on 429 responses before succeeding", async () => {
@@ -66,8 +68,8 @@ describe("StellarService network resilience", () => {
     const service = new StellarService();
     await expect(service.getAccountBalance(validKey, "XLM")).resolves.toBe("99.1");
     expect(loadAccountMock).toHaveBeenCalledTimes(3);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
   });
 
   it("returns zero for account-not-found without bubbling errors", async () => {
@@ -85,9 +87,9 @@ describe("StellarService network resilience", () => {
     const service = new StellarService();
     await expect(service.getAccountBalance(validKey)).rejects.toThrow("Unable to fetch balance");
     expect(loadAccountMock).toHaveBeenCalledTimes(4);
-    expect(sleepMock).toHaveBeenNthCalledWith(1, 1000);
-    expect(sleepMock).toHaveBeenNthCalledWith(2, 2000);
-    expect(sleepMock).toHaveBeenNthCalledWith(3, 4000);
+    expect(sleepMock).toHaveBeenNthCalledWith(1, 200);
+    expect(sleepMock).toHaveBeenNthCalledWith(2, 400);
+    expect(sleepMock).toHaveBeenNthCalledWith(3, 800);
   });
 
   it("rejects malformed stellar addresses before RPC calls", async () => {
@@ -109,16 +111,14 @@ describe("StellarService network resilience", () => {
   });
 
   describe("buildTransaction", () => {
-    const sourceAccount = "GDQ6SBYUQQSA2Q7G2NQDAPJ6YVGAX7QW4Q7G2NQDAPJ6YVGAX7QW4Q7";
-
     it("successfully builds a transaction and returns base64 XDR", async () => {
       const mockAccount = new Account(sourceAccount, "12345");
       loadAccountMock.mockResolvedValue(mockAccount);
-
-      const op = TransactionBuilder.fromXDR(
-        "AAAAAgAAAADg23/8uXJb4jHk4615a6oP64t4N7c5a3o2e3NzaWduZXIyAAAAAAAAAADg23/8uXJb4jHk4615a6oP64t4N7c5a3o2e3NzaWduZXIyAAAAAQAAAAAAAAAAAAAAAY637+gAAAAAAAAAAA==",
-        "Test SDF Network ; September 2015"
-      ).operations[0];
+      const op = Operation.payment({
+        destination: destinationAccount,
+        asset: Asset.native(),
+        amount: "1",
+      });
 
       const service = new StellarService();
       const xdr = await service.buildTransaction(sourceAccount, [op]);
@@ -157,13 +157,13 @@ describe("StellarService network resilience", () => {
       sendTransactionMock = sorobanRpcClient.sendTransaction;
       sendTransactionMock.mockReset();
 
-      const mockAccount = new Account("GDQ6SBYUQQSA2Q7G2NQDAPJ6YVGAX7QW4Q7G2NQDAPJ6YVGAX7QW4Q7", "12345");
+      const mockAccount = new Account(sourceAccount, "12345");
       const tx = new TransactionBuilder(mockAccount, {
         fee: "100",
         networkPassphrase: "Test SDF Network ; September 2015",
       })
         .addOperation(Operation.payment({
-          destination: "GDQ6SBYUQQSA2Q7G2NQDAPJ6YVGAX7QW4Q7G2NQDAPJ6YVGAX7QW4Q7",
+          destination: destinationAccount,
           asset: Asset.native(),
           amount: "1",
         }))

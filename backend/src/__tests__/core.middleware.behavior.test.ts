@@ -10,8 +10,8 @@ import {
 
 jest.mock("pino", () => jest.fn(() => ({ mocked: true, warn: jest.fn(), error: jest.fn(), info: jest.fn() })));
 
-const pinoHttpMock = jest.fn(() => "logger-middleware");
-jest.mock("pino-http", () => pinoHttpMock);
+jest.mock("pino-http", () => jest.fn(() => "logger-middleware"));
+const pinoHttpMock = require("pino-http") as jest.Mock;
 
 describe("requestIdMiddleware", () => {
   afterEach(() => {

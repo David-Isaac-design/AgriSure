@@ -1,5 +1,15 @@
 // Learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+import { cleanup } from '@testing-library/react';
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 if (typeof URL.createObjectURL === 'undefined') {
   URL.createObjectURL = jest.fn(() => 'blob:mock');

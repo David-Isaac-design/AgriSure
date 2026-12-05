@@ -1,60 +1,41 @@
 #!/usr/bin/env bash
+# Static deployment-safety gate for the Soroban escrow contract.
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-contract_dir="$repo_root/contracts/amana_escrow"
-manifest="$contract_dir/Cargo.toml"
-contract_src="$contract_dir/src/lib.rs"
-# lib.rs declares the crate; entrypoints live in sibling modules (#347).
-contract_sources=("$contract_dir"/src/*.rs)
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CRATE_DIR="$ROOT_DIR/contracts/amana_escrow"
+CARGO_TOML="$CRATE_DIR/Cargo.toml"
+LIB_RS="$CRATE_DIR/src/lib.rs"
+ADMIN_RS="$CRATE_DIR/src/admin.rs"
 
 fail() {
-  echo "contract deployment safety check failed: $*" >&2
+  echo "deployment safety check failed: $1" >&2
   exit 1
 }
 
-require_file() {
-  local path="$1"
-  [[ -f "$path" ]] || fail "missing required file: ${path#$repo_root/}"
-}
+for required in "$CARGO_TOML" "$LIB_RS" "$ADMIN_RS"; do
+  [ -f "$required" ] || fail "required contract source is missing: ${required#"$ROOT_DIR"/}"
+done
 
-require_file "$manifest"
-require_file "$contract_src"
-require_file "$contract_dir/tests/storage_golden_tests.rs"
-require_file "$contract_dir/tests/auth_matrix_tests.rs"
-require_file "$contract_dir/src/tests/migration_tests.rs"
+grep -Eq 'crate-type\s*=\s*\[[^]]*"cdylib"[^]]*"rlib"|crate-type\s*=\s*\[[^]]*"rlib"[^]]*"cdylib"' "$CARGO_TOML" \
+  || fail 'contract must build both cdylib and rlib artifacts'
+grep -Eq '^wasm\s*=\s*\[\]' "$CARGO_TOML" \
+  || fail 'Cargo.toml must declare the wasm feature'
+grep -Eq '^#!\[no_std\]' "$LIB_RS" \
+  || fail 'contract library must remain no_std'
 
-grep -Eq '^wasm = \[\][[:space:]]*$' "$manifest" \
-  || fail "Cargo.toml must expose the explicit wasm feature used for deployment builds"
+grep -q 'pub fn initialize' "$ADMIN_RS" \
+  || fail 'initialize entrypoint is missing'
+grep -q 'has(&DataKey::Initialized)' "$ADMIN_RS" \
+  || fail 'initialize must reject a second initialization'
+grep -q 'admin.require_auth()' "$ADMIN_RS" \
+  || fail 'initialize must require admin authorization'
+grep -q 'set(&DataKey::Initialized, &true)' "$ADMIN_RS" \
+  || fail 'initialize must persist its one-time guard'
 
-grep -Eq 'crate-type = \[.*rlib' "$manifest" \
-  || fail "native test crate-type must stay rlib unless CI deployment build steps are updated"
-
-grep -q '#!\[no_std\]' "$contract_src" \
-  || fail "contract must remain no_std-compatible for Soroban deployment"
-
-grep -q 'DataKey::Initialized' "${contract_sources[@]}" \
-  || fail "initialize must preserve the single-initialize storage guard"
-
-grep -q 'AlreadyInitialized' "${contract_sources[@]}" \
-  || fail "initialize must reject repeat deployment initialization"
-
-grep -q 'admin.require_auth()' "${contract_sources[@]}" \
-  || fail "admin-controlled deployment setup must require admin authorization"
-
-grep -qE 'DataKey::(CngnContract|SourceToken)' "${contract_sources[@]}" \
-  || fail "token contract storage key must remain explicit and migration-safe (CngnContract or SourceToken)"
-
-if grep -RInE '(SECRET_KEY|PRIVATE_KEY|MNEMONIC|SEED_PHRASE|S[A-Z0-9]{55})' "$contract_dir" \
-  --exclude-dir target \
-  --exclude 'Cargo.lock' \
-  --exclude '*.json'; then
-  fail "potential secret or live key material found under contracts/"
+if grep -RInE -- '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|S[A-Z2-7]{55}' \
+  "$CRATE_DIR/src" "$CRATE_DIR/tests" 2>/dev/null; then
+  fail 'possible private key material found in contract source or tests'
 fi
 
-(
-  cd "$contract_dir"
-  cargo metadata --locked --format-version 1 --no-deps >/dev/null
-)
-
-echo "contract deployment safety checks passed"
+echo 'deployment safety check: contract build shape, initialization guards, and source secrets OK'

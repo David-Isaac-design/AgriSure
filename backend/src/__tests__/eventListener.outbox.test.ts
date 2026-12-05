@@ -66,6 +66,7 @@ function createMockPrisma() {
     chainEventOutbox: {
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ ...outbox }),
+      upsert: jest.fn().mockResolvedValue({ ...outbox }),
       update: jest.fn().mockImplementation(async ({ data }: any) => {
         if (typeof data.attempts === "number") outbox.attempts = data.attempts;
         if (data.status) outbox.status = data.status;
@@ -120,7 +121,7 @@ describe("EventListenerService outbox retries", () => {
 
   it("moves outbox row to DEAD_LETTER when max attempts reached", async () => {
     const prisma = createMockPrisma();
-    prisma.chainEventOutbox.create = jest.fn().mockResolvedValue({
+    prisma.chainEventOutbox.upsert = jest.fn().mockResolvedValue({
       id: 11,
       status: "RETRYING",
       attempts: 2,
@@ -147,7 +148,7 @@ describe("EventListenerService outbox retries", () => {
 
   it("skips processing when nextAttemptAt is in the future", async () => {
     const prisma = createMockPrisma();
-    prisma.chainEventOutbox.create = jest.fn().mockResolvedValue({
+    prisma.chainEventOutbox.upsert = jest.fn().mockResolvedValue({
       id: 11,
       status: "RETRYING",
       attempts: 1,

@@ -290,6 +290,21 @@ export async function handleDisputeInitiated(
     status,
     version: 1,
   });
+  const existingDispute = await tx.dispute.findUnique({
+    where: { tradeId: event.tradeId },
+    select: { tradeId: true },
+  });
+  const initiator = String(event.data.initiator ?? "").trim();
+  if (!existingDispute && initiator) {
+    await tx.dispute.create({
+      data: {
+        tradeId: event.tradeId,
+        initiator: initiator.toLowerCase(),
+        reason: String(event.data.reason ?? "Dispute initiated on-chain"),
+        status: "OPEN",
+      },
+    });
+  }
   logEscrowEvent({
     tradeId: event.tradeId,
     eventType: "DisputeInitiated",
@@ -322,6 +337,13 @@ export async function handleDisputeResolved(
     status,
     version: 1,
   });
+  await tx.dispute.updateMany({
+    where: {
+      tradeId: event.tradeId,
+      status: { in: ["OPEN", "UNDER_REVIEW"] },
+    },
+    data: { status: "RESOLVED", resolvedAt: new Date() },
+  });
   logEscrowEvent({
     tradeId: event.tradeId,
     eventType: "DisputeResolved",
@@ -342,4 +364,55 @@ export async function handleDisputeResolved(
   webhookService.dispatch(event.tradeId, TradeStatus.COMPLETED, {
     ledger: event.ledgerSequence,
   });
+}
+
+/** Route a decoded contract event to its atomic database handler. */
+export async function dispatchEvent(
+  tx: Prisma.TransactionClient,
+  event: ParsedEvent,
+): Promise<void> {
+  switch (event.eventType) {
+    case EventType.TradeCreated:
+      return handleTradeCreated(tx, event);
+    case EventType.TradeFunded:
+      return handleTradeFunded(tx, event);
+    case EventType.DeliveryConfirmed:
+      return handleDeliveryConfirmed(tx, event);
+    case EventType.FundsReleased:
+      return handleFundsReleased(tx, event);
+    case EventType.DisputeInitiated:
+      return handleDisputeInitiated(tx, event);
+    case EventType.DisputeResolved:
+      return handleDisputeResolved(tx, event);
+    case EventType.StreamClawback: {
+      const streamId = String(event.data.stream_id ?? event.data.streamId ?? "");
+      const admin = String(event.data.admin ?? event.data.actor ?? "").trim();
+      if (!streamId) {
+        throw new Error("Cannot persist stream clawback event without a known stream");
+      }
+      if (!admin) {
+        throw new Error("Cannot persist stream clawback event without an admin");
+      }
+      const stream = await tx.stream.findUnique({ where: { streamId }, select: { streamId: true } });
+      if (!stream) {
+        throw new Error("Cannot persist stream clawback event without a known stream");
+      }
+      await tx.streamClawbackEvent.upsert({
+        where: { streamId_txHash: { streamId, txHash: event.eventId } },
+        create: {
+          streamId,
+          txHash: event.eventId,
+          admin,
+          amount: String(event.data.amount ?? "0"),
+          timestamp: new Date(),
+        },
+        update: {},
+      });
+      return;
+    }
+    default: {
+      const unsupported: never = event.eventType;
+      throw new Error(`Unsupported contract event: ${unsupported}`);
+    }
+  }
 }

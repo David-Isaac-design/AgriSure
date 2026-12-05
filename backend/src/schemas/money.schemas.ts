@@ -30,12 +30,10 @@ const NUMERIC_MONEY_MESSAGE =
  */
 export const moneyString = (decimals: number = MONEY_DECIMALS) =>
   z
-    .custom<string>(
-      (value) => typeof value === "string",
-      (value) => ({
-        message: typeof value === "number" ? NUMERIC_MONEY_MESSAGE : "Amount must be a string",
-      }),
-    )
+    .string({
+      error: (issue) =>
+        typeof issue.input === "number" ? NUMERIC_MONEY_MESSAGE : "Amount must be a string",
+    })
     .superRefine((value: string, ctx: z.RefinementCtx) => {
       let stroops: bigint;
       try {
@@ -65,12 +63,10 @@ export const moneyString = (decimals: number = MONEY_DECIMALS) =>
  */
 export const nonNegativeMoneyString = (decimals: number = MONEY_DECIMALS) =>
   z
-    .custom<string>(
-      (value) => typeof value === "string",
-      (value) => ({
-        message: typeof value === "number" ? NUMERIC_MONEY_MESSAGE : "Amount must be a string",
-      }),
-    )
+    .string({
+      error: (issue) =>
+        typeof issue.input === "number" ? NUMERIC_MONEY_MESSAGE : "Amount must be a string",
+    })
     .superRefine((value: string, ctx: z.RefinementCtx) => {
       let stroops: bigint;
       try {

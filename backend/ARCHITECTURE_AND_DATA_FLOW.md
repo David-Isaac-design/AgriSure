@@ -677,13 +677,13 @@ DATABASE_URL=postgresql://user:pwd@postgres.staging:5432/amana
 REDIS_URL=redis://redis.staging:6379/0
 JWT_SECRET=<32-char-minimum>
 STELLAR_NETWORK=testnet
-JAEGER_ENDPOINT=http://jaeger.staging:14268/api/traces
+JAEGER_ENDPOINT=http://jaeger.staging:4318/v1/traces
 ```
 
 ### Docker Deployment
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production

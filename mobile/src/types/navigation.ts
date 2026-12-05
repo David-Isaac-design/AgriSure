@@ -2,6 +2,7 @@
 import type { AdminActionType } from '../screens/AdminActionSuccessScreen';
 
 export type RootStackParamList = {
+  Onboarding: undefined;
   WalletConnect: undefined;
   TradeList: undefined;
   CoopHome: { coopId: string };

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 
 /**
  * - `section`: sits under a section title inside a scrolling page
@@ -18,7 +19,7 @@ interface EmptyStateProps {
   variant?: EmptyStateVariant;
   testID?: string;
   /** Optional illustration rendered above the heading. */
-  illustration?: React.ReactNode;
+  illustration?: ReactNode;
   /** Optional heading shown above the message. */
   heading?: string;
   /** Optional call-to-action button rendered below the message. */

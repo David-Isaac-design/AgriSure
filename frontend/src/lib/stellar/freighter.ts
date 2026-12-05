@@ -24,7 +24,6 @@ export async function signWithFreighter(
   }
 
   const result = await freighter.signTransaction(xdr, {
-    network: opts?.network,
     networkPassphrase: opts?.networkPassphrase,
   });
   return typeof result === 'string' ? result : result.signedTxXdr;

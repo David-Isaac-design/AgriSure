@@ -70,10 +70,11 @@ async function getSellerProfile(address: string): Promise<SellerProfile | null> 
 export async function generateMetadata({
   params,
 }: {
-  params: { address: string };
+  params: Promise<{ address: string }>;
 }): Promise<Metadata> {
-  const profile = await getSellerProfile(params.address);
-  const name = profile?.displayName ?? shortenAddress(params.address);
+  const { address } = await params;
+  const profile = await getSellerProfile(address);
+  const name = profile?.displayName ?? shortenAddress(address);
   const title = `${name} — Seller Profile`;
   const description = profile
     ? `Trust score ${profile.trustScore}/100 with ${profile.completedTrades} completed trades on Stellar.`
@@ -98,9 +99,10 @@ export async function generateMetadata({
 export default async function SellerProfilePage({
   params,
 }: {
-  params: { address: string };
+  params: Promise<{ address: string }>;
 }) {
-  const profile = await getSellerProfile(params.address);
+  const { address } = await params;
+  const profile = await getSellerProfile(address);
   if (!profile) notFound();
 
   const shareUrl = `https://stellar.example/u/${profile.address}`;

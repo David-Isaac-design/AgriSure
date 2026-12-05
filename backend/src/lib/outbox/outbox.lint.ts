@@ -77,20 +77,27 @@ export class OutboxLintGuard {
     methodLine: number,
   ): { hasDecorator: boolean; action?: ServiceAction } {
     const lines = content.split("\n");
-    // Look 5 lines before the method
-    for (let i = Math.max(0, methodLine - 6); i < methodLine; i++) {
-      const line = lines[i];
-      if (line.includes("@RequiresEvent")) {
-        // Extract action from decorator
-        const actionMatch = line.match(
-          /ServiceAction\.([A-Z_]+)|"([^"]+)"/,
-        );
-        if (actionMatch) {
-          const actionName =
-            actionMatch[1] || actionMatch[2];
-          return { hasDecorator: true, action: actionName as ServiceAction };
-        }
+    // A decorator must belong to the immediately preceding declaration; a
+    // nearby decorator must not accidentally bless a later mutation method.
+    for (let i = methodLine - 2; i >= Math.max(0, methodLine - 6); i--) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith("//") || line.startsWith("*")) continue;
+      if (!line.includes("@RequiresEvent")) {
+        return { hasDecorator: false };
       }
+
+      const enumMatch = line.match(/ServiceAction\.([A-Z_]+)/);
+      if (enumMatch) {
+        const action = ServiceAction[enumMatch[1] as keyof typeof ServiceAction];
+        return action
+          ? { hasDecorator: true, action }
+          : { hasDecorator: true };
+      }
+
+      const stringMatch = line.match(/["']([^"']+)["']/);
+      return stringMatch
+        ? { hasDecorator: true, action: stringMatch[1] as ServiceAction }
+        : { hasDecorator: true };
     }
     return { hasDecorator: false };
   }

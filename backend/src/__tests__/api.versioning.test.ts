@@ -73,7 +73,7 @@ describe("API Versioning contract", () => {
   });
 
   it("does not signal a version or deprecation on health (infra)", async () => {
-    const res = await request(app).get("/health");
+    const res = await request(app).get("/health/live");
     expect(res.status).toBe(200);
     expect(res.headers[API_VERSION_HEADER.toLowerCase()]).toBeUndefined();
     expect(res.headers[DEPRECATION_HEADER.toLowerCase()]).toBeUndefined();

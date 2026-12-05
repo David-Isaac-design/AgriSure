@@ -223,13 +223,13 @@ describe('AdminActionSuccessScreen', () => {
   });
 
   it('hero section has accessibilityRole="header"', () => {
-    const { UNSAFE_queryByProps } = render(
+    const { UNSAFE_queryAllByProps } = render(
       <AdminActionSuccessScreen
         navigation={buildNavigation() as any}
         route={buildRoute() as any}
       />,
     );
-    const header = UNSAFE_queryByProps({ accessibilityRole: 'header' });
-    expect(header).not.toBeNull();
+    const headers = UNSAFE_queryAllByProps({ accessibilityRole: 'header' });
+    expect(headers.length).toBeGreaterThan(0);
   });
 });

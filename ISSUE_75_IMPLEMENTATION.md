@@ -343,7 +343,7 @@ Run currency-related tests:
 
 ```bash
 # All currency tests
-npm test -- --testPathPattern="assets|CurrencyInput|useCurrencyInput"
+npm test -- --testPathPatterns="assets|CurrencyInput|useCurrencyInput"
 
 # Asset utilities only
 npm test -- frontend/src/lib/stellar/__tests__/assets.test.ts

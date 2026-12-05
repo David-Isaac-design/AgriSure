@@ -68,7 +68,7 @@ jobs:
           exit-code: "1"
           severity: CRITICAL
           ignore-unfixed: true
-          trivyignores: .trivyignore
+          trivyignores: ${{ matrix.image == 'postgres:17-alpine' && '.trivyignore-postgres.yaml' || '.trivyignore' }}
           output: trivy-${{ strategy.job-index }}.txt
 
       - name: Upload scan output

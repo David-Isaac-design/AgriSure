@@ -88,7 +88,7 @@ describe('AuthService', () => {
       redisMock.del.mockResolvedValue(1);
       (findOrCreateUser as jest.Mock).mockResolvedValue({ id: 'user-1' });
 
-      const signedChallenge = keypair.sign(Buffer.from(challenge, 'utf8')).toString('base64url');
+      const signedChallenge = Buffer.from(keypair.sign(Buffer.from(challenge, 'utf8'))).toString('base64url');
       const token = await AuthService.verifySignatureAndIssueJWT(realWallet, signedChallenge);
 
       expect(token).toBeDefined();
@@ -125,7 +125,11 @@ describe('AuthService', () => {
     it('burns the challenge after a failed signature attempt to block replay guessing', async () => {
       const challenge = 'test-challenge';
       const redisMock = getRedisMock();
-      redisMock.get.mockResolvedValueOnce(challenge).mockResolvedValueOnce(null);
+      redisMock.get
+        .mockResolvedValueOnce(challenge)
+        .mockResolvedValueOnce('0')
+        .mockResolvedValueOnce('1')
+        .mockResolvedValueOnce(null);
       redisMock.del.mockResolvedValue(1);
 
       const invalidSignature = Buffer.from('invalid').toString('base64url');
@@ -134,7 +138,7 @@ describe('AuthService', () => {
         statusCode: 401
       });
 
-      const validSignature = keypair.sign(Buffer.from(challenge, 'utf8')).toString('base64url');
+      const validSignature = Buffer.from(keypair.sign(Buffer.from(challenge, 'utf8'))).toString('base64url');
       await expect(AuthService.verifySignatureAndIssueJWT(realWallet, validSignature)).rejects.toMatchObject({
         code: ErrorCode.AUTH_ERROR,
         statusCode: 401
@@ -146,12 +150,15 @@ describe('AuthService', () => {
     it('rejects nonce reuse after a successful verification', async () => {
       const challenge = 'single-use-challenge';
       const redisMock = getRedisMock();
-      redisMock.get.mockResolvedValueOnce(challenge).mockResolvedValueOnce(null);
+      redisMock.get
+        .mockResolvedValueOnce(challenge)
+        .mockResolvedValueOnce('0')
+        .mockResolvedValueOnce(null);
       redisMock.del.mockResolvedValue(1);
       redisMock.exists.mockResolvedValue(0);
       (findOrCreateUser as jest.Mock).mockResolvedValue({ id: 'user-1' });
 
-      const signedChallenge = keypair.sign(Buffer.from(challenge, 'utf8')).toString('base64url');
+      const signedChallenge = Buffer.from(keypair.sign(Buffer.from(challenge, 'utf8'))).toString('base64url');
       const token = await AuthService.verifySignatureAndIssueJWT(realWallet, signedChallenge);
       expect(token).toBeDefined();
 

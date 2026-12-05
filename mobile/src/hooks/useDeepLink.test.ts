@@ -16,29 +16,29 @@ describe('useDeepLink (auth-aware routing)', () => {
 
   it('navigates immediately when authenticated (warm start)', () => {
     setAuth('tok');
-    const nav = { navigate: jest.fn() } as never;
+    const nav = { dispatch: jest.fn() } as never;
     const { result } = renderHook(() => useDeepLink());
 
     act(() => {
       result.current.handleUrl('https://amanavault.app/trades/T1', nav);
     });
 
-    expect((nav as unknown as { navigate: jest.Mock }).navigate).toHaveBeenCalledWith('TradeDetail', {
-      tradeId: 'T1',
-    });
+    expect((nav as unknown as { dispatch: jest.Mock }).dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'NAVIGATE', payload: { name: 'TradeDetail', params: { tradeId: 'T1' } } }),
+    );
     expect(result.current.pendingDeepLink).toBeNull();
   });
 
   it('parks a link that needs auth while signed out, then resumes after login', () => {
     setAuth(null);
-    const nav = { navigate: jest.fn() } as never;
+    const nav = { dispatch: jest.fn() } as never;
     const { result, rerender } = renderHook(() => useDeepLink());
 
     act(() => {
       result.current.handleUrl('amanavault://trades/T-789', nav);
     });
 
-    expect((nav as unknown as { navigate: jest.Mock }).navigate).not.toHaveBeenCalled();
+    expect((nav as unknown as { dispatch: jest.Mock }).dispatch).not.toHaveBeenCalled();
     expect(result.current.pendingDeepLink).toEqual({
       screen: 'TradeDetail',
       params: { tradeId: 'T-789' },
@@ -52,9 +52,9 @@ describe('useDeepLink (auth-aware routing)', () => {
       result.current.resumePendingDeepLink(nav);
     });
 
-    expect((nav as unknown as { navigate: jest.Mock }).navigate).toHaveBeenCalledWith('TradeDetail', {
-      tradeId: 'T-789',
-    });
+    expect((nav as unknown as { dispatch: jest.Mock }).dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'NAVIGATE', payload: { name: 'TradeDetail', params: { tradeId: 'T-789' } } }),
+    );
     expect(result.current.pendingDeepLink).toBeNull();
   });
 
@@ -72,7 +72,7 @@ describe('useDeepLink (auth-aware routing)', () => {
   it('opens driver SMS token links in the browser without parking or navigating (#451)', () => {
     setAuth(null);
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const nav = { navigate: jest.fn() } as never;
+    const nav = { dispatch: jest.fn() } as never;
     const { result } = renderHook(() => useDeepLink());
 
     act(() => {
@@ -80,22 +80,22 @@ describe('useDeepLink (auth-aware routing)', () => {
     });
 
     expect(openURL).toHaveBeenCalledWith('https://amanavault.app/driver/tok-1');
-    expect((nav as unknown as { navigate: jest.Mock }).navigate).not.toHaveBeenCalled();
+    expect((nav as unknown as { dispatch: jest.Mock }).dispatch).not.toHaveBeenCalled();
     expect(result.current.pendingDeepLink).toBeNull();
     openURL.mockRestore();
   });
 
   it('opens an SMS link to a trade sub-page on the trade (#451)', () => {
     setAuth('tok');
-    const nav = { navigate: jest.fn() } as never;
+    const nav = { dispatch: jest.fn() } as never;
     const { result } = renderHook(() => useDeepLink());
 
     act(() => {
       result.current.handleUrl('https://amanavault.app/trades/T5/dispute', nav);
     });
 
-    expect((nav as unknown as { navigate: jest.Mock }).navigate).toHaveBeenCalledWith('TradeDetail', {
-      tradeId: 'T5',
-    });
+    expect((nav as unknown as { dispatch: jest.Mock }).dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'NAVIGATE', payload: { name: 'TradeDetail', params: { tradeId: 'T5' } } }),
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TradeListItem, type TradeListItemProps } from "../TradeListItem";
 import type { TradeStatus } from "@/types/trade";
 
@@ -51,10 +52,11 @@ describe("TradeListItem", () => {
       expect(onView).toHaveBeenCalledTimes(1);
     });
 
-    it.each(["Enter", " "])("fires on %p keydown", (key) => {
+    it.each(["{Enter}", " "])("fires on %p keydown", async (key) => {
       const { onView } = renderItem();
-
-      fireEvent.keyDown(getRow(), { key });
+      const row = getRow();
+      row.focus();
+      await userEvent.setup().keyboard(key);
 
       expect(onView).toHaveBeenCalledTimes(1);
     });

@@ -408,8 +408,16 @@ fn test_stress_settlement_invariants_after_interleaved_ops() {
         amount,
         "[#389] settlement conservation violated"
     );
-    // Escrow must be fully drained
-    assert_eq!(escrow_bal, 0, "[#389] escrow not empty after settlement");
+    // Settlement retains accrued fees until the admin withdraws them.
+    assert_eq!(seller_bal, 445_500);
+    assert_eq!(buyer_bal, 50_000);
+    assert_eq!(treasury_bal, 0);
+    assert_eq!(escrow_bal, 4_500);
+    assert_eq!(s.client().get_accrued_fees(), 4_500);
+    s.client().withdraw_fees(&4_500, &s.treasury);
+    assert_eq!(s.tok().balance(&s.contract_id), 0);
+    assert_eq!(s.tok().balance(&s.treasury), 4_500);
+    assert_eq!(s.client().get_accrued_fees(), 0);
     // Non-negativity
     assert!(seller_bal >= 0 && buyer_bal >= 0 && treasury_bal >= 0);
     // Trade is Completed
@@ -450,11 +458,19 @@ fn test_stress_repeated_evidence_does_not_affect_settlement() {
     let treasury_bal = s.tok().balance(&s.treasury);
 
     assert_eq!(
-        seller_bal + buyer_bal + treasury_bal,
+        seller_bal + buyer_bal + treasury_bal + s.tok().balance(&s.contract_id),
         amount,
         "[#389] settlement affected by evidence count"
     );
+    assert_eq!(seller_bal, 7_425);
+    assert_eq!(buyer_bal, 2_500);
+    assert_eq!(treasury_bal, 0);
+    assert_eq!(s.tok().balance(&s.contract_id), 75);
+    assert_eq!(s.client().get_accrued_fees(), 75);
+    s.client().withdraw_fees(&75, &s.treasury);
     assert_eq!(s.tok().balance(&s.contract_id), 0);
+    assert_eq!(s.tok().balance(&s.treasury), 75);
+    assert_eq!(s.client().get_accrued_fees(), 0);
 }
 
 // ---------------------------------------------------------------------------

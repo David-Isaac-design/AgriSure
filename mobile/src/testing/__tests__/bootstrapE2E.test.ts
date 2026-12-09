@@ -27,29 +27,29 @@ afterEach(() => {
 
 test('cannot seed authentication in a release build', async () => {
   Object.assign(globalThis, { __DEV__: false });
-  await bootstrapE2E();
+  await expect(bootstrapE2E()).resolves.toBe(false);
   expect(LaunchArguments.value).not.toHaveBeenCalled();
   expect(setToken).not.toHaveBeenCalled();
 });
 test('requires an explicit E2E build and launch', async () => {
   delete process.env.EXPO_PUBLIC_E2E;
-  await bootstrapE2E();
+  await expect(bootstrapE2E()).resolves.toBe(false);
   expect(LaunchArguments.value).not.toHaveBeenCalled();
   process.env.EXPO_PUBLIC_E2E = 'true';
   (LaunchArguments.value as jest.Mock).mockReturnValue({});
-  await bootstrapE2E();
+  await expect(bootstrapE2E()).resolves.toBe(false);
   expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   expect(setToken).not.toHaveBeenCalled();
 });
 test('seeds the fixture session before app bootstrap', async () => {
-  await bootstrapE2E();
+  await expect(bootstrapE2E()).resolves.toBe(true);
   expect(SecureStore.setItemAsync).toHaveBeenCalledWith('amana_onboarding_completed', 'true');
   expect(setToken).toHaveBeenCalledWith('fixture-token');
   expect(setWalletAddress).toHaveBeenCalledWith('fixture-address');
 });
 test('clears an earlier session for an unauthenticated launch', async () => {
   (LaunchArguments.value as jest.Mock).mockReturnValue({ E2E_MODE: 'true' });
-  await bootstrapE2E();
+  await expect(bootstrapE2E()).resolves.toBe(true);
   expect(clearAuth).toHaveBeenCalledTimes(1);
   expect(setToken).not.toHaveBeenCalled();
 });

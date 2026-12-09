@@ -10,7 +10,7 @@ import {
   NativeScrollEvent,
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import type { NavigationProp } from '@react-navigation/native';
 import type { RootStackParamList } from '../types/navigation';
 
 export const ONBOARDING_COMPLETED_KEY = 'agrisure_onboarding_completed';
@@ -47,10 +47,10 @@ const STEPS: OnboardingStep[] = [
 
 interface OnboardingScreenProps {
   onDone?: () => void;
+  navigation?: NavigationProp<RootStackParamList>;
 }
 
-export default function OnboardingScreen({ onDone }: OnboardingScreenProps) {
-  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+export default function OnboardingScreen({ onDone, navigation }: OnboardingScreenProps) {
   const listRef = useRef<FlatList<OnboardingStep>>(null);
   const [index, setIndex] = useState(0);
 
@@ -64,7 +64,7 @@ export default function OnboardingScreen({ onDone }: OnboardingScreenProps) {
     }
     if (onDone) {
       onDone();
-    } else {
+    } else if (navigation) {
       navigation.reset({ index: 0, routes: [{ name: 'Marketplace' }] });
     }
   };

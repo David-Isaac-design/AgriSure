@@ -9,10 +9,6 @@ jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn().mockResolvedValue(null),
 }));
 
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ reset: jest.fn() }),
-}));
-
 describe('OnboardingScreen', () => {
   const mockOnDone = jest.fn();
 
@@ -36,6 +32,20 @@ describe('OnboardingScreen', () => {
     await waitFor(() => {
       expect(SecureStore.setItemAsync).toHaveBeenCalledWith(ONBOARDING_COMPLETED_KEY, 'true');
       expect(mockOnDone).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('resets to Marketplace when used as a navigation screen without an onDone callback', async () => {
+    const navigation = { reset: jest.fn() };
+    const { getByLabelText, getByText } = render(<OnboardingScreen navigation={navigation as never} />);
+
+    for (let i = 0; i < 2; i++) {
+      fireEvent.press(getByLabelText('Next slide'));
+    }
+    fireEvent.press(getByText('Get started'));
+
+    await waitFor(() => {
+      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Marketplace' }] });
     });
   });
 

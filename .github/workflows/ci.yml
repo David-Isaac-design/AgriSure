@@ -73,6 +73,7 @@ jobs:
             mobile:
               - 'mobile/**'
               - 'mobile/package-lock.json'
+              - '.github/workflows/ci.yml'
             contracts:
               - 'contracts/**'
               - 'scripts/check-contract-deployment-safety.sh'

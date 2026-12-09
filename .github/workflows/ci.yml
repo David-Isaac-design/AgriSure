@@ -529,7 +529,7 @@ jobs:
 
   mobile-e2e-ios:
     name: Mobile E2E Smoke — iOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
     timeout-minutes: 40

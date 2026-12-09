@@ -532,7 +532,7 @@ jobs:
     runs-on: macos-26-intel
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       APP_VARIANT: e2e
       EXPO_PUBLIC_E2E: 'true'
@@ -576,6 +576,14 @@ jobs:
         env:
           CI: true
 
+      - name: Restore iOS DerivedData
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: mobile/ios/build
+          key: mobile-ios-deriveddata-${{ runner.os }}-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/ios/Podfile.lock') }}
+          restore-keys: |
+            mobile-ios-deriveddata-${{ runner.os }}-
+
       - name: Install iOS test utilities
         run: |
           brew tap wix/brew
@@ -601,6 +609,13 @@ jobs:
         env:
           CI: true
 
+      - name: Save iOS DerivedData
+        if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: mobile/ios/build
+          key: mobile-ios-deriveddata-${{ runner.os }}-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/ios/Podfile.lock') }}
+
       - name: Start Metro
         run: |
           nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
@@ -620,7 +635,10 @@ jobs:
           --output /dev/null
 
       - name: Run Detox smoke tests (iOS)
-        run: pnpm test:e2e:ios
+        run: |
+          mkdir -p e2e-diagnostics
+          set -o pipefail
+          pnpm test:e2e:ios 2>&1 | tee e2e-diagnostics/detox.log
         env:
           CI: true
 

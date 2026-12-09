@@ -288,7 +288,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p mutants-report
-          cargo mutants --config ../.cargo-mutants.toml --output mutants-report || true
+          cargo mutants --config ../.cargo-mutants.toml --in-place --output mutants-report || true
 
       - name: Upload mutation report
         if: always()

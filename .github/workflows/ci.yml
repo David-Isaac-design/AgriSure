@@ -746,18 +746,10 @@ jobs:
           profile: pixel_6
           avd-name: Pixel_6_API_34
           disable-linux-hw-accel: false
-          script: |
-            cd mobile
-            if pnpm test:e2e:android; then
-              exit 0
-            fi
-            mkdir -p e2e-diagnostics
-            cp /tmp/metro.log e2e-diagnostics/metro.log || true
-            adb logcat -d -t 5000 > e2e-diagnostics/logcat.log || true
-            adb exec-out screencap -p > e2e-diagnostics/simulator.png || true
-            grep -E 'ReactNativeJS|ReactNative|FATAL EXCEPTION|com\.amana\.mobile|Detox' e2e-diagnostics/logcat.log | tail -n 250 || true
-            tail -n 250 e2e-diagnostics/metro.log || true
-            exit 1
+          # This action invokes each newline as its own shell command, so keep
+          # the test and its failure handler in one folded shell expression.
+          script: >-
+            cd mobile && pnpm test:e2e:android || { mkdir -p e2e-diagnostics; cp /tmp/metro.log e2e-diagnostics/metro.log || true; adb logcat -d -t 5000 > e2e-diagnostics/logcat.log || true; adb exec-out screencap -p > e2e-diagnostics/simulator.png || true; grep -E 'ReactNativeJS|ReactNative|FATAL EXCEPTION|com\.amana\.mobile|Detox' e2e-diagnostics/logcat.log | tail -n 250 || true; tail -n 250 e2e-diagnostics/metro.log || true; exit 1; }
         env:
           CI: true
 

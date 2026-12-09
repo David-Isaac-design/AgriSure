@@ -155,18 +155,18 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-nightly-Pixel_6_API_34-${{ runner.os }}
+          key: avd-nightly-Pixel_2_API_34_AOSP-${{ runner.os }}
 
       - name: Create AVD
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
-          sdkmanager "system-images;android-34;google_apis;x86_64"
+          sdkmanager "system-images;android-34;default;x86_64"
           echo "no" | avdmanager create avd \
             --force \
-            --name Pixel_6_API_34 \
-            --abi google_apis/x86_64 \
-            --package "system-images;android-34;google_apis;x86_64" \
-            --device "pixel_6"
+            --name Pixel_2_API_34_AOSP \
+            --abi default/x86_64 \
+            --package "system-images;android-34;default;x86_64" \
+            --device "pixel_2"
 
       - name: Expo prebuild (Android)
         run: pnpm expo prebuild --clean --platform android --non-interactive
@@ -195,10 +195,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
-          avd-name: Pixel_6_API_34
+          profile: pixel_2
+          avd-name: Pixel_2_API_34_AOSP
           disable-linux-hw-accel: false
           script: cd mobile && pnpm test:e2e:android
         env:

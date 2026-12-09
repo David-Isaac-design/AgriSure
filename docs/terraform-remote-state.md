@@ -17,6 +17,29 @@ Issue #267. This page covers how Terraform state for `infra/terraform/environmen
 
 All of these resources are defined in [`infra/terraform/bootstrap/main.tf`](../infra/terraform/bootstrap/main.tf).
 
+## AWS-free CI mode
+
+AWS workflows are disabled unless the GitHub repository variable
+`AWS_INFRASTRUCTURE_ENABLED` is exactly `true`. When it is unset or any other
+value, PR formatting and backend-disabled validation still run, while the
+Terraform plan, apply, drift, state-lock, backup-freshness and restore-drill
+jobs are explicitly skipped. Each workflow runs an **AWS infrastructure mode**
+status job that explains the skip in its job summary. No AWS credential action
+is reached in this mode.
+
+Set `AWS_INFRASTRUCTURE_ENABLED=true` only after the state backend, OIDC roles,
+protected apply environments and required Terraform inputs are configured.
+This switch does not create AWS resources or validate that those prerequisites
+exist; enabled jobs still fail if their real AWS configuration is missing.
+
+GitHub displays a job-level conditional skip as **Skipped**, but counts it as
+successful for required-check evaluation. A skipped plan is not evidence that
+Terraform found no changes. When configuring branch protection, require the
+always-run `AWS infrastructure mode` and `fmt + validate` checks. Once AWS is
+enabled, require both `plan (dev)` and `plan (staging)` as well. The `ci.yml`
+application gates have no dependency on either plan job. The `main` branch
+currently has no branch-protection rule configured.
+
 ## Bootstrap (one-time per environment)
 
 The bootstrap stack creates the backend, so it can't store its own state in that backend. It uses **local state**, and an operator with administrator credentials runs it once per environment:
@@ -41,8 +64,9 @@ Use a separate workspace or directory copy for each environment so that the loca
    - an environment variable `TF_APPLY_ROLE_ARN`, taken from the `apply_role_arn` output
    - environment secrets `TF_VAR_DB_MASTER_USERNAME`, `TF_VAR_DB_MASTER_PASSWORD` and `TF_VAR_REDIS_AUTH_TOKEN`
 4. Add the same `TF_VAR_*` values as repository secrets, because the plan and drift jobs need them.
-5. Existing state: if an environment already had state in the bucket, run `terraform init -migrate-state` once. This picks up `kms_key_id`, and the next write re-encrypts the object with the KMS key.
-6. Run the lock test once per environment (see below) and record the result in the verification log.
+5. Set the repository variable `AWS_INFRASTRUCTURE_ENABLED` to `true` only after all of the above is complete.
+6. Existing state: if an environment already had state in the bucket, run `terraform init -migrate-state` once. This picks up `kms_key_id`, and the next write re-encrypts the object with the KMS key.
+7. Run the lock test once per environment (see below) and record the result in the verification log.
 
 ## CI workflows
 

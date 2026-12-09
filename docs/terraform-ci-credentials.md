@@ -6,11 +6,17 @@ Issue #267. Review this inventory **quarterly**, and whenever a workflow gains c
 
 | ID | Credential | Type | Used by | Scope | Lifetime | Status |
 |---|---|---|---|---|---|---|
+| C0 | `AWS_INFRASTRUCTURE_ENABLED` | Repository variable, not a credential | `terraform-plan.yml`, `terraform-apply.yml`, `terraform-drift.yml`, `backup-drill.yml` | Enables AWS jobs only when exactly `true`; unset defaults to disabled | Until changed | ✅ Default-off gate |
 | C1 | `amana-terraform-plan-<env>` | IAM role via GitHub OIDC | `terraform-plan.yml`, `terraform-drift.yml` (drift) | `ReadOnlyAccess`, plus read access to the state bucket and KMS decrypt. Explicit denies on state, lock and infrastructure writes and on SSM parameter values. | 1 h session | ✅ New (#267) |
 | C2 | `amana-terraform-apply-<env>` | IAM role via GitHub OIDC | `terraform-apply.yml`, `terraform-drift.yml` (lock-test) | Read/write on its own state key, lock table access, and the service policies passed in `apply_role_policy_arns`. Denied from weakening state protections or modifying itself. | 1 h session | ✅ New (#267) |
 | C3 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | **Static IAM user keys** (repo secrets) | `backup-drill.yml` | Unknown and unreviewed. It needs to read the backup bucket. | Until rotated | ⚠️ Finding F1 |
 | C4 | `TF_VAR_DB_MASTER_*`, `TF_VAR_REDIS_AUTH_TOKEN` | Repo and environment secrets | Terraform workflows | Data-plane secrets passed in as Terraform variables | Until rotated | ⚠️ Finding F3 |
-| C5 | `GITHUB_TOKEN` | Ephemeral | All workflows | Each workflow declares `permissions:`, and the Terraform workflows request only `contents: read` + `id-token: write`, plus `pull-requests`/`issues: write` where they comment | Job | ✅ |
+| C5 | `GITHUB_TOKEN` | Ephemeral | All workflows | Each workflow declares `permissions:`; Terraform OIDC permissions are scoped to enabled AWS jobs, plus `pull-requests`/`issues: write` where needed | Job | ✅ |
+
+When `AWS_INFRASTRUCTURE_ENABLED` is unset or not exactly `true`, AWS jobs are
+skipped before credential actions run. The AWS infrastructure mode status job
+explains the skip; Terraform formatting and validation remain enabled. Setting
+the variable to `true` does not create resources or supply credentials.
 
 ## Least-privilege checklist
 
@@ -37,7 +43,7 @@ Check every credential against this list during each review:
 
 ### Findings
 
-- **F1: `backup-drill.yml` uses static IAM user keys.** Replace them with an OIDC role that has `s3:GetObject`/`s3:ListBucket` on the backup bucket only, then delete the IAM user. *Owner: platform. Target: next quarter.*
+- **F1: `backup-drill.yml` uses static IAM user keys when AWS mode is enabled.** The jobs are gated off by default. Before enabling AWS, replace the keys with an OIDC role that has `s3:GetObject`/`s3:ListBucket` on the backup bucket only, then delete the IAM user. *Owner: platform. Target: next quarter.*
 - **F2: the plan role can read one secret.** `modules/secrets` manages `aws_secretsmanager_secret_version.admin_secret_key` with a placeholder value. Refreshing that resource requires `GetSecretValue`, so the plan role is allowed that action on that one ARN. Remove the version resource from Terraform (create it once with the CLI) and drop the grant. *Owner: platform.*
 - **F3: database and Redis credentials pass through Terraform variables** and end up in state, where they are encrypted by KMS. Move them to `manage_master_user_password` (RDS) and a Secrets Manager–generated auth token. *Owner: platform.*
 - **C2 scope:** `apply_role_policy_arns` must be customer-managed policies limited to VPC, EKS, RDS, ElastiCache and Secrets Manager, plus IAM for `amana-*` service roles only. **Do not attach `AdministratorAccess`.** Record the attached ARNs here after bootstrap.

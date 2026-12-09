@@ -30,7 +30,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
   issues: write
 
 env:
@@ -39,10 +38,36 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
+  aws_mode:
+    name: AWS infrastructure mode
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - name: Report drift and lock-test availability
+        id: mode
+        env:
+          AWS_INFRASTRUCTURE_ENABLED: ${{ vars.AWS_INFRASTRUCTURE_ENABLED }}
+        run: |
+          if [[ "$AWS_INFRASTRUCTURE_ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "AWS infrastructure is enabled. Drift and lock-test jobs may use their scoped GitHub OIDC roles." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "AWS drift detection and state lock tests are intentionally skipped. No AWS credentials or OIDC token will be requested. Set the repository variable \`AWS_INFRASTRUCTURE_ENABLED\` to \`true\` only after the state backend, OIDC roles, protected environments, and Terraform secrets are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   drift:
     name: drift (${{ matrix.environment }})
-    if: github.event_name == 'schedule' || inputs.mode == 'drift'
+    needs: aws_mode
+    if: needs.aws_mode.outputs.enabled == 'true' && (github.event_name == 'schedule' || inputs.mode == 'drift')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
     strategy:
       fail-fast: false
       matrix:
@@ -119,8 +144,12 @@ jobs:
 
   lock-test:
     name: state lock test (${{ inputs.environment }})
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'lock-test'
+    needs: aws_mode
+    if: needs.aws_mode.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch' && inputs.mode == 'lock-test'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     environment: terraform-${{ inputs.environment }}
     concurrency:
       group: terraform-apply-${{ inputs.environment }}

@@ -14,9 +14,15 @@
 | Daily encrypted backups | `scripts/db-backup.sh` → `s3://$S3_BUCKET/$S3_PREFIX/daily/` |
 | Integrity manifest | uploaded as `<backup-key>.manifest.json` (sha256 + per-table row counts) |
 | GPG private key | CI secret `BACKUP_GPG_PRIVATE_KEY`, recipient `BACKUP_GPG_RECIPIENT` |
-| AWS credentials | CI secrets `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` |
+| AWS mode | Repository variable `AWS_INFRASTRUCTURE_ENABLED` must be exactly `true` for scheduled or dispatched AWS jobs |
+| AWS credentials | When AWS mode is enabled, CI currently uses `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`; replace these with a bucket-scoped GitHub OIDC role before enabling AWS |
 | Freshness SLA | `BACKUP_SLA_HOURS` (default **26h** — daily job + slack) |
 | RTO target | `RTO_TARGET_MINUTES` (default **30**) |
+
+When `AWS_INFRASTRUCTURE_ENABLED` is unset or not exactly `true`, the freshness
+and restore jobs are explicitly skipped with an explanation in the workflow
+summary. The workflow does not configure AWS credentials or access S3 in that
+mode. Offline script modes remain available for local checks.
 
 ## Procedure
 

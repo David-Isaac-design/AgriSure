@@ -341,7 +341,10 @@ export default function TradeDetailScreen({ route, navigation }: Props) {
         <View style={{ width: 60 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        testID="trade-detail-scroll-view"
+        contentContainerStyle={styles.content}
+      >
         {/* Status card */}
         <View style={styles.statusCard}>
           <Text style={styles.tradeIdText}>#{currentTrade.tradeId.slice(0, 12)}…</Text>

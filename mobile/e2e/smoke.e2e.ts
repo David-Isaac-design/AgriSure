@@ -145,6 +145,7 @@ describe('Trade detail', () => {
     await waitFor(element(by.text('Trade Detail')))
       .toBeVisible()
       .withTimeout(TIMEOUT);
+    await element(by.id('trade-detail-scroll-view')).scrollTo('bottom');
     await waitFor(element(by.text('No timeline events yet.')))
       .toBeVisible()
       .withTimeout(TIMEOUT);

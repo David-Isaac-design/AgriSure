@@ -100,7 +100,10 @@ function TradeTimeline({ tradeId, token }: { tradeId: string; token: string | nu
       .get(`/trades/${tradeId}/timeline`, {
         headers: { Authorization: `Bearer ${token}` },
       })
-      .then((r) => setEvents(r.data?.events ?? r.data ?? []))
+      .then((r) => {
+        const payload = r.data?.events ?? r.data;
+        setEvents(Array.isArray(payload) ? payload : []);
+      })
       .catch(() => setEvents([]))
       .finally(() => setLoading(false));
   }, [tradeId, token]);

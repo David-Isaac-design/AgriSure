@@ -613,6 +613,12 @@ jobs:
           cat /tmp/metro.log
           exit 1
 
+      - name: Prime Metro for iOS cold launch
+        run: >-
+          curl --fail --silent --show-error
+          'http://localhost:8081/src/index.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable'
+          --output /dev/null
+
       - name: Run Detox smoke tests (iOS)
         run: pnpm test:e2e:ios
         env:
@@ -742,6 +748,12 @@ jobs:
           done
           cat /tmp/metro.log
           exit 1
+
+      - name: Prime Metro for Android cold launch
+        run: >-
+          curl --fail --silent --show-error
+          'http://localhost:8081/src/index.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable'
+          --output /dev/null
 
       - name: Start Android emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2

@@ -145,6 +145,9 @@ describe('Trade detail', () => {
     await waitFor(element(by.text('Trade Detail')))
       .toBeVisible()
       .withTimeout(TIMEOUT);
+    await waitFor(element(by.text('No timeline events yet.')))
+      .toBeVisible()
+      .withTimeout(TIMEOUT);
   });
 
   it('shows trade status badge in detail screen', async () => {
@@ -202,11 +205,12 @@ describe('Offline banner', () => {
 
     // The AdminErrorBanner / offline text should appear. The exact text
     // depends on the error view the store surfaces — match partial text.
-    await waitFor(
-      element(by.text(/offline|network|connection/i)).atIndex(0),
-    )
+    await waitFor(element(by.id('admin-error-banner')))
       .toBeVisible()
       .withTimeout(TIMEOUT);
+    await detoxExpect(
+      element(by.text('You appear to be offline. Check your connection and try again.')),
+    ).toBeVisible();
 
     // Restore network.
     await startMockServer();

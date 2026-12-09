@@ -190,7 +190,7 @@ amount plus the clawed-back amount must equal the original trade amount.
 node shared-test-fixtures/generate-corpus.js --seed 42 --cases 1000
 
 # Verify both stacks pass
-cd contracts/amana_escrow && cargo test parity_money_math
+cd contracts/amana_escrow && cargo test --test parity_money_math
 cd shared-test-fixtures && npx jest money_math_parity
 ```
 
@@ -209,6 +209,6 @@ cd shared-test-fixtures && npx jest money_math_parity
 The cross-language parity job runs in `.github/workflows/money-math-parity.yml`:
 
 - Generates the corpus with the pinned seed
-- Runs Rust `cargo test parity_money_math`
+- Runs Rust `cargo test --test parity_money_math`
 - Runs TypeScript `jest money_math_parity`
 - Fails if either stack diverges from the expected corpus values

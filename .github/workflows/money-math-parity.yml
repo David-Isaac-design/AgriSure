@@ -63,7 +63,7 @@ jobs:
 
       - name: Rust parity tests
         working-directory: contracts/amana_escrow
-        run: cargo test parity_money_math -- --nocapture
+        run: cargo test --test parity_money_math -- --nocapture
 
       - name: Install frontend deps
         working-directory: frontend

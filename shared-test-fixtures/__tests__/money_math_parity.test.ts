@@ -86,7 +86,7 @@ interface ClawbackCase {
 const BPS_DIVISOR = 10_000;
 
 function checkedFeeAmount(amount: number, feeBps: number): number {
-  return Math.floor((amount * feeBps) / BPS_DIVISOR);
+  return Number((BigInt(amount) * BigInt(feeBps)) / BigInt(BPS_DIVISOR));
 }
 
 function checkedLossAmount(
@@ -94,8 +94,9 @@ function checkedLossAmount(
   lossBps: number,
   sellerLossBps: number
 ): number {
-  return Math.floor(
-    (total * lossBps * sellerLossBps) / (BPS_DIVISOR * BPS_DIVISOR)
+  return Number(
+    (BigInt(total) * BigInt(lossBps) * BigInt(sellerLossBps)) /
+      BigInt(BPS_DIVISOR * BPS_DIVISOR)
   );
 }
 

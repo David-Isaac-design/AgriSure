@@ -1,4 +1,4 @@
-import { createCipheriv, createHmac } from "crypto";
+import { createCipheriv, createDecipheriv, createHmac } from "crypto";
 
 jest.mock("../../lib/supabase", () => ({ getSupabaseClient: jest.fn() }));
 jest.mock("../smsService", () => ({ sendSms: jest.fn() }));
@@ -38,6 +38,21 @@ function encryptedPhone(phone: string): string {
   return `${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${encrypted.toString("hex")}`;
 }
 
+function decryptPhone(payload: string): string {
+  const [ivHex, tagHex, encryptedHex] = payload.split(":");
+  if (!ivHex || !tagHex || !encryptedHex) throw new Error("Malformed encrypted phone payload");
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    Buffer.from(encryptionKey, "hex"),
+    Buffer.from(ivHex, "hex"),
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedHex, "hex")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
 function otpHash(code: string): string {
   return createHmac("sha256", otpSecret)
     .update(`${normalizedAddress}:${code}`)
@@ -74,9 +89,11 @@ describe("phone OTP security and lifecycle", () => {
     const inserted = (query.insert as jest.Mock).mock.calls[0][0];
     expect(inserted.address).toBe(normalizedAddress);
     expect(inserted.code_hash).toBe(otpHash("123456"));
-    expect(inserted.code_hash).not.toContain("123456");
+    expect(inserted.code_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(inserted.code_hash).not.toBe("123456");
     expect(inserted.phone_encrypted).toMatch(/^[a-f0-9]+:[a-f0-9]+:[a-f0-9]+$/);
-    expect(inserted.phone_encrypted).not.toContain("0803");
+    expect(decryptPhone(inserted.phone_encrypted)).toBe("+2348031234567");
+    expect(inserted.phone_encrypted).not.toBe("+2348031234567");
     expect(mockedSendSms).toHaveBeenCalledWith(
       "+2348031234567",
       expect.stringContaining("123456"),

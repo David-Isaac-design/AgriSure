@@ -532,7 +532,7 @@ jobs:
     runs-on: macos-26-intel
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       APP_VARIANT: e2e
       EXPO_PUBLIC_E2E: 'true'

@@ -376,6 +376,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -460,7 +462,7 @@ jobs:
         env:
           NODE_ENV: test
           JWT_SECRET: test-jwt-secret-value-with-minimum-length-32
-        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='admin\.auth\.ci-regression' --verbose
+        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='admin\.auth\.ci-regression' --verbose --coverage=false
 
       - name: Validate admin OpenAPI docs
         if: needs.changes.outputs.backend == 'true'
@@ -530,6 +532,10 @@ jobs:
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
     timeout-minutes: 25
+    env:
+      APP_VARIANT: e2e
+      EXPO_PUBLIC_E2E: 'true'
+      EXPO_PUBLIC_API_URL: http://localhost:4001
     defaults:
       run:
         working-directory: mobile
@@ -565,29 +571,45 @@ jobs:
           restore-keys: mobile-expo-prebuild-ios-
 
       - name: Expo prebuild (iOS)
-        run: pnpm expo prebuild --platform ios --non-interactive
+        run: pnpm expo prebuild --clean --platform ios --non-interactive
         env:
           CI: true
 
+      - name: Install iOS test utilities
+        run: |
+          brew tap wix/brew
+          brew install applesimutils
+          pnpm exec detox build-framework-cache
+
+      - name: Select and boot an installed iOS simulator
+        run: node e2e/select-ios-simulator.cjs
+
       - name: Build iOS app for simulator
         run: |
+          set -o pipefail
           xcodebuild \
-            -workspace ios/Amana.xcworkspace \
-            -scheme Amana \
+            -workspace ios/AmanaE2E.xcworkspace \
+            -scheme AmanaE2E \
             -configuration Debug \
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
-            -destination "platform=iOS Simulator,name=iPhone 15,OS=17.5" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             build \
             | xcpretty --color
         env:
           CI: true
 
-      - name: Boot iOS simulator
+      - name: Start Metro
         run: |
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15" | grep "17.5" | head -1 | grep -E -o '\([-A-F0-9]+\)' | tr -d '()')
-          xcrun simctl boot "$UDID" || true
-          echo "SIMULATOR_UDID=$UDID" >> $GITHUB_ENV
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
 
       - name: Run Detox smoke tests (iOS)
         run: pnpm test:e2e:ios
@@ -605,6 +627,10 @@ jobs:
   mobile-e2e-android:
     name: Mobile E2E Smoke — Android
     runs-on: ubuntu-24.04
+    env:
+      APP_VARIANT: e2e
+      EXPO_PUBLIC_E2E: 'true'
+      EXPO_PUBLIC_API_URL: http://localhost:4001
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
     timeout-minutes: 25
@@ -667,15 +693,27 @@ jobs:
           restore-keys: mobile-expo-prebuild-android-
 
       - name: Expo prebuild (Android)
-        run: pnpm expo prebuild --platform android --non-interactive
+        run: pnpm expo prebuild --clean --platform android --non-interactive
         env:
           CI: true
 
       - name: Build Android APK (debug)
         run: |
-          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug
+          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug --stacktrace
         env:
           CI: true
+
+      - name: Start Metro
+        run: |
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
 
       - name: Start Android emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2

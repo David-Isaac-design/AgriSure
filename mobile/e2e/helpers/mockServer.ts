@@ -58,7 +58,7 @@ const FIXTURE_TRADES = [
 // ---------------------------------------------------------------------------
 
 function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
-  const url = req.url ?? '/';
+  const url = (req.url ?? '/').replace(/^\/api\/v1(?=\/)/, '');
   const method = req.method ?? 'GET';
 
   res.setHeader('Content-Type', 'application/json');
@@ -93,11 +93,12 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
   }
 
   // Trade list
-  if (url.startsWith('/trades') && !url.includes('/TRD') && method === 'GET') {
+  if (/^\/trades(?:\?|$)/.test(url) && method === 'GET') {
     res.writeHead(200);
     res.end(
       JSON.stringify({
-        items: FIXTURE_TRADES,
+        trades: FIXTURE_TRADES,
+        total: FIXTURE_TRADES.length,
         pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
       }),
     );

@@ -483,3 +483,25 @@ describe("Session restoration", () => {
     expect(result.current.token).toBeNull();
   });
 });
+
+
+describe('session expiry scheduling', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps long-lived tokens until the expiry buffer, across timer limits', async () => {
+    jest.useFakeTimers();
+    const lifetime = 40 * 24 * 60 * 60 * 1000;
+    const token = 'header.' + btoa(JSON.stringify({ exp: Math.floor((Date.now() + lifetime) / 1000) })) + '.signature';
+    sessionStorage.setItem('amana_jwt', token);
+    mockWalletConnected();
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.isAuthenticated).toBe(true);
+    await act(async () => { jest.advanceTimersByTime(2_147_483_647); });
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(sessionStorage.getItem('amana_jwt')).toBe(token);
+    await act(async () => { jest.advanceTimersByTime(lifetime - 2_147_483_647); });
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(sessionStorage.getItem('amana_jwt')).toBeNull();
+  });
+});

@@ -25,14 +25,17 @@ if git rev-parse --verify "origin/$BASE_REF" >/dev/null 2>&1; then
 elif git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
   DIFF_TARGET="$BASE_REF"
 else
-  # Fallback for shallow clone or detached HEAD
-  DIFF_TARGET="HEAD~1"
+  echo "ERROR: Base ref $BASE_REF is unavailable; fetch its history before checking admin coverage." >&2
+  exit 1
 fi
 
 echo "Comparing current HEAD against $DIFF_TARGET..."
 
 # Extract changed files
-CHANGED_FILES=$(git diff --name-only "$DIFF_TARGET"...HEAD 2>/dev/null || git diff --name-only HEAD~1 2>/dev/null || echo "")
+if ! CHANGED_FILES=$(git diff --name-only "$DIFF_TARGET"...HEAD); then
+  echo "ERROR: Cannot determine changed files for admin coverage." >&2
+  exit 1
+fi
 
 if [[ -z "$CHANGED_FILES" ]]; then
   echo "  No file changes detected."

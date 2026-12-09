@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/wallet-fixture';
 
 test.describe('Landing Page Visual Tests', () => {
   test('landing header matches snapshot', async ({ page }) => {

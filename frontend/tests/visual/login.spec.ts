@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../helpers/wallet-fixture";
 
 const WALLET_ADDRESS = `G${"A".repeat(55)}`;
 
@@ -15,23 +15,20 @@ function buildJwt(address: string) {
 }
 
 async function mockFreighter(page: Page, address: string) {
-  const freighter = {
-    isConnected: async () => ({ isConnected: true }),
-    isAllowed: async () => ({ isAllowed: true }),
-    getAddress: async () => ({ address }),
-    requestAccess: async () => ({ address }),
-    signMessage: async () => ({ signedMessage: "mock-signed" }),
-    signTransaction: async (xdr: string) => ({ signedTxXdr: `signed-${xdr}` }),
-  };
-
-  await page.addInitScript(
-    (f) => Object.assign(window, { freighter: f, freighterApi: f }),
-    freighter,
-  );
+  await page.addInitScript((addr) => {
+    const freighter = {
+      isConnected: async () => ({ isConnected: true }),
+      isAllowed: async () => ({ isAllowed: true }),
+      getAddress: async () => ({ address: addr }),
+      requestAccess: async () => ({ address: addr }),
+      signMessage: async () => ({ signedMessage: "mock-signed" }),
+    };
+    Object.assign(window, { freighter, freighterApi: freighter });
+  }, address);
 }
 
 async function mockAuthApi(page: Page, address: string) {
-  await page.route("http://localhost:4000/auth/challenge", async (route) => {
+  await page.route("http://localhost:4000/api/v1/auth/challenge", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -39,7 +36,7 @@ async function mockAuthApi(page: Page, address: string) {
     });
   });
 
-  await page.route("http://localhost:4000/auth/verify", async (route) => {
+  await page.route("http://localhost:4000/api/v1/auth/verify", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -47,14 +44,13 @@ async function mockAuthApi(page: Page, address: string) {
     });
   });
 
-  await page.route("http://localhost:4000/auth/logout", async (route) => {
+  await page.route("http://localhost:4000/api/v1/auth/logout", async (route) => {
     await route.fulfill({ status: 204, body: "" });
   });
 }
 
 test.describe("Login flow", () => {
   test("renders landing page and wallet connect entry point", async ({ page }) => {
-    await mockFreighter(page, WALLET_ADDRESS);
     await page.goto("/");
 
     await expect(page.locator("body")).toBeVisible();
@@ -72,21 +68,8 @@ test.describe("Login flow", () => {
     await mockFreighter(page, WALLET_ADDRESS);
     await mockAuthApi(page, WALLET_ADDRESS);
 
-    await page.goto("/");
-    await page.waitForLoadState("domcontentloaded");
-
-    const connectButton = page
-      .getByRole("button", { name: /connect/i })
-      .or(page.getByRole("link", { name: /connect/i }))
-      .first();
-
-    await expect(connectButton).toBeVisible({ timeout: 10_000 });
-    await connectButton.click();
-
-    const signButton = page.getByRole("button", { name: /sign|authenticate|verify/i }).first();
-    if (await signButton.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await signButton.click();
-    }
+    await page.goto("/vault");
+    await page.getByRole("button", { name: "Sign In", exact: true }).click();
 
     await expect(async () => {
       const storedToken = await page.evaluate(() =>
@@ -109,9 +92,7 @@ test.describe("Login flow", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    const addressText = page.getByText(WALLET_ADDRESS.slice(0, 6));
-    const trueOrDashboard = addressText.or(page.getByRole("link", { name: /trade|dashboard/i }));
-    await expect(trueOrDashboard.first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: `Copy wallet address ${WALLET_ADDRESS}`, exact: true })).toBeVisible();
   });
 
   test("logout clears the session token", async ({ page }) => {
@@ -123,19 +104,8 @@ test.describe("Login flow", () => {
       { token: buildJwt(WALLET_ADDRESS) },
     );
 
-    await page.goto("/");
-    await page.waitForLoadState("domcontentloaded");
-
-    const logoutButton = page.getByRole("button", { name: /log.?out|disconnect/i }).first();
-    if (await logoutButton.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      await logoutButton.click();
-
-      await expect(async () => {
-        const storedToken = await page.evaluate(() =>
-          window.sessionStorage.getItem("amana_jwt"),
-        );
-        expect(storedToken).toBeNull();
-      }).toPass({ timeout: 10_000 });
-    }
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("amana_jwt"))).toBeNull();
   });
 });

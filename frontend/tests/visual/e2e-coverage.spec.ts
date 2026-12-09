@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../helpers/wallet-fixture";
 
 const MEDIATOR_ADDRESS = "GEXAMPLEMEDIATORPUBLICKEY1";
-const SELLER_ADDRESS = `G${"S".repeat(55)}`;
+const SELLER_ADDRESS = "GB4CNYSIQTKZOWN2ZBKZBYI76U3WIYYYYA7OIAUGU5HHBEDXHU7M7IM7";
 
 function testJwt() {
   const payload = {
@@ -19,6 +19,11 @@ function testJwt() {
 async function seedAuthenticatedWallet(page: Page) {
   await page.addInitScript(
     ({ token, address }) => {
+      try {
+        window.localStorage.removeItem("amana:draft-trade");
+      } catch {
+        // about:blank has no local storage; the next app origin starts clean.
+      }
       window.sessionStorage.setItem("amana_jwt", token);
 
       const freighter = {
@@ -54,7 +59,7 @@ test.describe("E2E coverage gaps", () => {
     await seedAuthenticatedWallet(page);
     await mockRpc(page);
 
-    await page.route("http://localhost:4000/trades", async (route) => {
+    await page.route("http://localhost:4000/api/v1/trades", async (route) => {
       if (route.request().method() !== "POST") {
         await route.fallback();
         return;
@@ -71,16 +76,24 @@ test.describe("E2E coverage gaps", () => {
     });
 
     await page.goto("/trades/create");
-    await page.locator("select").first().selectOption("Maize");
+    const discardDraft = page.getByRole("button", { name: "Discard" });
+    if (await discardDraft.isVisible()) await discardDraft.click();
     await page.getByPlaceholder("e.g. 500").fill("25");
+    await page.getByLabel("Unit", { exact: true }).selectOption("kg");
     await page.getByPlaceholder("e.g. 450").fill("1000");
     await page.getByPlaceholder("G...").fill(SELLER_ADDRESS);
-    await page.getByRole("button", { name: "Continue to Negotiation" }).click();
+    const commodity = page.getByLabel("Commodity", { exact: true });
+    await commodity.selectOption("Maize");
+    await expect(commodity).toHaveValue("Maize");
+    const continueButton = page.getByRole("button", { name: "Continue to Negotiation" });
+    await expect(continueButton).toBeEnabled();
+    await continueButton.click();
     await page.getByRole("button", { name: "Review Trade" }).click();
     await page.getByRole("button", { name: "Lock Funds & Create Trade" }).click();
+    await page.getByRole("button", { name: "Accept & Proceed" }).click();
 
-    await expect(page.getByText("Trade Created")).toBeVisible();
-    await expect(page.getByText("4294967297")).toBeVisible();
+    await expect(page.getByText("Trade Created", { exact: true })).toBeVisible();
+    await expect(page.getByText("4294967297", { exact: true })).toBeVisible();
     await expect(page.getByText("mock-tx-hash")).toBeVisible();
   });
 
@@ -89,21 +102,21 @@ test.describe("E2E coverage gaps", () => {
 
     let disputeRequestBody: unknown;
 
-    await page.route("http://localhost:4000/trades/stats", async (route) => {
+    await page.route("http://localhost:4000/api/v1/trades/stats", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ totalTrades: 1, totalVolume: 25000, openTrades: 1 }),
       });
     });
-    await page.route("http://localhost:4000/wallet/balance", async (route) => {
+    await page.route("http://localhost:4000/api/v1/wallet/balance", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ balance: "25000", asset: "cNGN" }),
       });
     });
-    await page.route("http://localhost:4000/trades?**", async (route) => {
+    await page.route("http://localhost:4000/api/v1/trades?**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -125,7 +138,7 @@ test.describe("E2E coverage gaps", () => {
         }),
       });
     });
-    await page.route("http://localhost:4000/trades/T-DISPUTE-1/dispute", async (route) => {
+    await page.route("http://localhost:4000/api/v1/trades/T-DISPUTE-1/dispute", async (route) => {
       disputeRequestBody = route.request().postDataJSON();
       await route.fulfill({
         status: 200,
@@ -150,7 +163,7 @@ test.describe("E2E coverage gaps", () => {
     await seedAuthenticatedWallet(page);
     await mockRpc(page);
 
-    await page.route("http://localhost:4000/disputes?**", async (route) => {
+    await page.route("http://localhost:4000/api/v1/disputes?**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -175,7 +188,7 @@ test.describe("E2E coverage gaps", () => {
         }),
       });
     });
-    await page.route("http://localhost:4000/trades/4294967297/evidence", async (route) => {
+    await page.route("http://localhost:4000/api/v1/trades/4294967297/evidence", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -185,11 +198,16 @@ test.describe("E2E coverage gaps", () => {
 
     await page.goto("/mediator/disputes");
     await expect(page.getByText("Mediator Disputes")).toBeVisible();
-    await page.getByText("Trade 4294967297").click();
+    const disputeLink = page.getByRole("link", { name: "Trade 4294967297" });
+    await expect(disputeLink).toHaveAttribute("href", "/mediator/disputes/4294967297");
+    await Promise.all([
+      page.waitForURL("**/mediator/disputes/4294967297", { timeout: 15_000 }),
+      disputeLink.click(),
+    ]);
     await expect(page.getByText("Resolve Dispute")).toBeVisible();
-    await page.getByRole("button", { name: "Resolve — Equal Split (50/50)" }).click();
+    await page.getByRole("button", { name: /Resolve.*Equal Split \(50\/50\)/ }).click();
     await expect(page.getByText("Confirm Resolution")).toBeVisible();
     await expect(page.getByText("Seller Receives:")).toBeVisible();
-    await expect(page.getByText("50/50")).toBeVisible();
+    await expect(page.getByText("50/50", { exact: true })).toBeVisible();
   });
 });

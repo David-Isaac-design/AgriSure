@@ -72,7 +72,7 @@ test.describe('Vault Overview — authenticated', () => {
 test.describe('Vault Manage — authenticated', () => {
   test('vault manage page layout matches snapshot', async ({ authenticatedPage: page }) => {
     // Mock the manage-page specific API calls.
-    await page.route('http://localhost:4000/trades?**', (r) =>
+    await page.route('http://localhost:4000/api/v1/trades?**', (r) =>
       r.fulfill({
         status: 200,
         contentType: 'application/json',

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/wallet-fixture';
 import { getBreakpointName, screenshotFileName } from './visualUtils';
 
 test.describe('visual utility helpers', () => {

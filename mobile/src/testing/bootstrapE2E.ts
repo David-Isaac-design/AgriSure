@@ -1,0 +1,18 @@
+import * as SecureStore from 'expo-secure-store';
+import { LaunchArguments } from 'react-native-launch-arguments';
+import { useAuthStore } from '../stores/authStore';
+import { ONBOARDING_COMPLETED_KEY } from '../screens/OnboardingScreen';
+
+/** Only called in an explicit debug E2E build; never in a release build. */
+export async function bootstrapE2E(): Promise<void> {
+  if (!__DEV__ || process.env.EXPO_PUBLIC_E2E !== 'true') return;
+  const args = LaunchArguments.value<Record<string, string>>();
+  if (args.E2E_MODE !== 'true') return;
+  await SecureStore.setItemAsync(ONBOARDING_COMPLETED_KEY, 'true');
+  if (args.E2E_MOCK_JWT) {
+    await useAuthStore.getState().setToken(args.E2E_MOCK_JWT);
+    useAuthStore.getState().setWalletAddress(args.E2E_MOCK_WALLET_ADDRESS);
+  } else {
+    await useAuthStore.getState().clearAuth();
+  }
+}

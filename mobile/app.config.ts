@@ -9,9 +9,10 @@ const LINK_HOSTS = ['amanavault.app', 'www.amanavault.app'];
 // development for local `expo start` runs.
 const APP_VARIANT = process.env.APP_VARIANT ?? 'development';
 const IS_PRODUCTION = APP_VARIANT === 'production';
+const IS_E2E = APP_VARIANT === 'e2e';
 
 const config: ExpoConfig = {
-  name: IS_PRODUCTION ? 'Amana' : `Amana (${APP_VARIANT})`,
+  name: IS_E2E ? 'AmanaE2E' : IS_PRODUCTION ? 'Amana' : `Amana (${APP_VARIANT})`,
   slug: 'amana-mobile',
   version: '0.1.0',
   scheme: APP_SCHEME,
@@ -44,6 +45,7 @@ const config: ExpoConfig = {
     ],
   },
   plugins: [
+    ...(IS_E2E ? ['./plugins/withDetox.cjs'] : []),
     'expo-secure-store',
     'expo-notifications',
     'expo-localization',

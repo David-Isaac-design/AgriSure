@@ -15,6 +15,7 @@ export default [
         sourceType: 'module',
       },
       globals: {
+        __DEV__: 'readonly',
         describe: 'readonly',
         it: 'readonly',
         test: 'readonly',
@@ -57,6 +58,7 @@ export default [
       'react-native/no-unused-styles': 'warn',
     },
   },
+  { files: ['**/*.cjs'], languageOptions: { globals: { process: 'readonly', console: 'readonly', require: 'readonly', module: 'readonly' } } },
   prettier,
   {
     files: ['**/*.{test,spec}.{ts,tsx,js,jsx}', '**/__tests__/**/*.{ts,tsx,js,jsx}'],

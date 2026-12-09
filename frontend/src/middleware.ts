@@ -49,6 +49,23 @@ function buildFrameSrc(): string {
   return ["'self'", ...allowlist].join(" ");
 }
 
+function buildMediaSrc(): string {
+  const origins = new Set<string>([
+    "'self'",
+    "https://gateway.pinata.cloud",
+    "https://ipfs.io",
+  ]);
+  const configuredGateway = process.env.NEXT_PUBLIC_PINATA_GATEWAY_URL;
+  if (configuredGateway) {
+    try {
+      origins.add(new URL(configuredGateway).origin);
+    } catch {
+      // Ignore an invalid optional gateway; the configured defaults remain.
+    }
+  }
+  return Array.from(origins).join(" ");
+}
+
 function buildCsp(nonce: string): string {
   const directives: Record<string, string> = {
     "default-src": "'self'",
@@ -56,6 +73,7 @@ function buildCsp(nonce: string): string {
     "style-src": "'self' 'unsafe-inline'",
     "img-src": "'self' data: blob: https:",
     "font-src": "'self' data:",
+    "media-src": buildMediaSrc(),
     "connect-src": buildConnectSrc(),
     "frame-src": buildFrameSrc(),
     "object-src": "'none'",

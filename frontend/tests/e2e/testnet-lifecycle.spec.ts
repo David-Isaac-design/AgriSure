@@ -18,7 +18,7 @@
  *   STELLAR_RPC_URL   — Soroban RPC endpoint
  *   STELLAR_HORIZON_URL — Horizon API endpoint
  */
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../helpers/wallet-fixture";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";

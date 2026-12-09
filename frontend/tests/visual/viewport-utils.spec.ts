@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/wallet-fixture';
 import { breakpoints, getBreakpointName, isSupportedBreakpoint } from './viewport-utils';
 
 test.describe('viewport utilities', () => {

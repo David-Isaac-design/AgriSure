@@ -52,6 +52,10 @@ export default function App() {
 
   useEffect(() => {
     const bootstrap = async () => {
+      if (__DEV__ && process.env.EXPO_PUBLIC_E2E === 'true') {
+        const { bootstrapE2E } = await import('./testing/bootstrapE2E');
+        await bootstrapE2E();
+      }
       const [, seen] = await Promise.all([
         getToken(),
         SecureStore.getItemAsync(ONBOARDING_COMPLETED_KEY),

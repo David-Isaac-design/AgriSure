@@ -6,17 +6,17 @@
  *   2. Mock login → navigate to TradeList
  *   3. TradeList renders items; tap to open TradeDetail
  *   4. TradeDetail shows correct trade metadata
- *   5. Offline banner appears when NetInfo reports no connectivity
+ *   5. Network error appears when the API is unavailable
  *
  * This suite runs against the Expo dev-client build on both Android emulator
- * and iOS simulator (see .detoxrc.js for device configs).
+ * and iOS simulator (see .detoxrc.cjs for device configs).
  *
- * The mock server (e2e/helpers/mockServer.ts) must be running before the
- * test; it is started by globalSetup via jest.config.js.
+ * The mock server (e2e/helpers/mockServer.ts) is started by this suite.
  */
 
 import { device, element, by, expect as detoxExpect, waitFor } from 'detox';
-import { mockAuthLaunchArgs, MOCK_WALLET_ADDRESS } from './helpers/auth';
+import { mockAuthLaunchArgs } from './helpers/auth';
+import { startMockServer, stopMockServer } from './helpers/mockServer';
 
 const TIMEOUT = 15_000; // ms — generous for emulator cold-start
 
@@ -25,6 +25,10 @@ const TIMEOUT = 15_000; // ms — generous for emulator cold-start
 // ---------------------------------------------------------------------------
 
 beforeAll(async () => {
+  await startMockServer();
+});
+
+beforeEach(async () => {
   // Launch with mock auth args so the app reads a pre-seeded JWT from
   // launchArgs and skips the real wallet-connect flow.
   await device.launchApp({
@@ -41,13 +45,9 @@ beforeAll(async () => {
   });
 });
 
-afterEach(async () => {
-  // Reload the app between tests to start from a clean state.
-  await device.reloadReactNative();
-});
-
 afterAll(async () => {
   await device.terminateApp();
+  await stopMockServer();
 });
 
 // ---------------------------------------------------------------------------
@@ -110,7 +110,7 @@ describe('Trade list navigation', () => {
       .withTimeout(TIMEOUT);
 
     // Mock server returns TRD-E2E-0001 with status IN_TRANSIT.
-    await waitFor(element(by.text('#TRD-E2E')))
+    await waitFor(element(by.id('trade-card-TRD-E2E-0001')))
       .toBeVisible()
       .withTimeout(TIMEOUT);
   });
@@ -139,7 +139,7 @@ describe('Trade detail', () => {
       .withTimeout(TIMEOUT);
 
     // Tap the first trade card in the list.
-    await element(by.text('#TRD-E2E')).tap();
+    await element(by.id('trade-card-TRD-E2E-0001')).tap();
 
     // TradeDetail header must be visible.
     await waitFor(element(by.text('Trade Detail')))
@@ -152,7 +152,7 @@ describe('Trade detail', () => {
       .toBeVisible()
       .withTimeout(TIMEOUT);
 
-    await element(by.text('#TRD-E2E')).tap();
+    await element(by.id('trade-card-TRD-E2E-0001')).tap();
 
     await waitFor(element(by.text('Trade Detail')))
       .toBeVisible()
@@ -169,7 +169,7 @@ describe('Trade detail', () => {
       .toBeVisible()
       .withTimeout(TIMEOUT);
 
-    await element(by.text('#TRD-E2E')).tap();
+    await element(by.id('trade-card-TRD-E2E-0001')).tap();
 
     await waitFor(element(by.text('Trade Detail')))
       .toBeVisible()
@@ -188,15 +188,17 @@ describe('Trade detail', () => {
 // ---------------------------------------------------------------------------
 
 describe('Offline banner', () => {
-  it('shows offline indicator when device is set to airplane mode', async () => {
+  it('shows a network error when the API becomes unavailable', async () => {
     await waitFor(element(by.text('🌾 Trades')))
       .toBeVisible()
       .withTimeout(TIMEOUT);
 
     // Simulate network disconnect.
-    await device.setStatusBar({ connectivity: 'offline' });
+    // Disconnect the API transport; changing the cosmetic status bar does not
+    // change networking on either simulator platform.
+    await stopMockServer();
     // Trigger a refresh to surface the error/offline state.
-    await element(by.text('🌾 Trades')).swipe('down', 'fast', 0.5);
+    await element(by.id('trade-list')).swipe('down', 'fast', 0.5);
 
     // The AdminErrorBanner / offline text should appear. The exact text
     // depends on the error view the store surfaces — match partial text.
@@ -207,6 +209,6 @@ describe('Offline banner', () => {
       .withTimeout(TIMEOUT);
 
     // Restore network.
-    await device.setStatusBar({ connectivity: 'wifi' });
+    await startMockServer();
   });
 });

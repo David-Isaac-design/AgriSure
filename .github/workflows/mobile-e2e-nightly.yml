@@ -12,6 +12,11 @@ on:
 # production releases. It mirrors the mobile-e2e-ios / mobile-e2e-android
 # jobs in ci.yml but always runs regardless of path filters.
 
+env:
+  APP_VARIANT: e2e
+  EXPO_PUBLIC_E2E: 'true'
+  EXPO_PUBLIC_API_URL: http://localhost:4001
+
 jobs:
   mobile-e2e-ios-nightly:
     name: Nightly Smoke — iOS
@@ -45,28 +50,45 @@ jobs:
           xcode-version: latest-stable
 
       - name: Expo prebuild (iOS)
-        run: pnpm expo prebuild --platform ios --non-interactive
+        run: pnpm expo prebuild --clean --platform ios --non-interactive
         env:
           CI: true
 
+      - name: Install iOS test utilities
+        run: |
+          brew tap wix/brew
+          brew install applesimutils
+          pnpm exec detox build-framework-cache
+
+      - name: Select and boot an installed iOS simulator
+        run: node e2e/select-ios-simulator.cjs
+
       - name: Build iOS app for simulator
         run: |
+          set -o pipefail
           xcodebuild \
-            -workspace ios/Amana.xcworkspace \
-            -scheme Amana \
+            -workspace ios/AmanaE2E.xcworkspace \
+            -scheme AmanaE2E \
             -configuration Debug \
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
-            -destination "platform=iOS Simulator,name=iPhone 15,OS=17.5" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             build \
             | xcpretty --color
         env:
           CI: true
 
-      - name: Boot iOS simulator
+      - name: Start Metro
         run: |
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15" | grep "17.5" | head -1 | grep -E -o '\([-A-F0-9]+\)' | tr -d '()')
-          xcrun simctl boot "$UDID" || true
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
 
       - name: Run Detox smoke tests (iOS)
         run: pnpm test:e2e:ios
@@ -128,6 +150,7 @@ jobs:
       - name: Create AVD
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
+          sdkmanager "system-images;android-34;google_apis;x86_64"
           echo "no" | avdmanager create avd \
             --force \
             --name Pixel_6_API_34 \
@@ -136,7 +159,7 @@ jobs:
             --device "pixel_6"
 
       - name: Expo prebuild (Android)
-        run: pnpm expo prebuild --platform android --non-interactive
+        run: pnpm expo prebuild --clean --platform android --non-interactive
         env:
           CI: true
 
@@ -145,6 +168,18 @@ jobs:
           cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug
         env:
           CI: true
+
+      - name: Start Metro
+        run: |
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
 
       - name: Start emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2

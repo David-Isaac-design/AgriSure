@@ -303,28 +303,24 @@ jobs:
           python3 - <<'PY'
           import json, sys
           from pathlib import Path
-          report = Path('mutants-report')
-          mutants_path = report / 'mutants.json'
-          if not mutants_path.exists():
-              print('cargo-mutants did not write mutants.json.')
+          report = Path('mutants-report') / 'mutants.out'
+          outcomes_path = report / 'outcomes.json'
+          if not outcomes_path.exists():
+              print('cargo-mutants did not write outcomes.json.')
               sys.exit(1)
-          with mutants_path.open() as f:
+          with outcomes_path.open() as f:
               data = json.load(f)
-          if isinstance(data, dict):
-              mutants = data.get('mutants', [])
-          elif isinstance(data, list):
-              mutants = data
-          else:
-              mutants = []
-          total = len(mutants)
-          missed_path = report / 'missed.txt'
-          timeout_path = report / 'timeout.txt'
-          missed = sum(1 for line in missed_path.read_text().splitlines() if line.strip()) if missed_path.exists() else 0
-          timed_out = sum(1 for line in timeout_path.read_text().splitlines() if line.strip()) if timeout_path.exists() else 0
+          baseline = [o for o in data.get('outcomes', []) if o.get('scenario') == 'Baseline']
+          if len(baseline) != 1 or baseline[0].get('summary') != 'Success':
+              print('cargo-mutants baseline failed; mutation results are not valid.')
+              sys.exit(1)
+          total = data.get('total_mutants', 0)
+          missed = data.get('missed', 0)
+          timed_out = data.get('timeout', 0)
           survived = missed + timed_out
           if total == 0:
-              print('No mutants generated; skipping threshold check.')
-              sys.exit(0)
+              print('No mutants generated after a successful baseline; expected contract source mutations.')
+              sys.exit(1)
           rate = survived / total * 100
           print(f'Survived {survived}/{total} mutants ({rate:.2f}%)')
           if rate > 5.0:

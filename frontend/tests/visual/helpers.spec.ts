@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../helpers/wallet-fixture';
 import { getViewportForBreakpoint } from './helpers';
 
 test.describe('Visual helper utilities', () => {

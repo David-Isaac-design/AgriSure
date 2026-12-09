@@ -27,10 +27,10 @@ running the debug app tests.
 
 | Device class  | Min API | Target API | CI emulator      |
 | ------------- | ------- | ---------- | ---------------- |
-| Phone         | 31 (12) | 34 (14)    | Pixel 6 API 34   |
+| Phone         | 31 (12) | 34 (14)    | Pixel 2 API 34 AOSP |
 | Tablet        | 31 (12) | 34 (14)    | —                |
 
-**Enforcement:** The `.detoxrc.cjs` `emulator` device config pins `Pixel_6_API_34` (AVD name).
+**Enforcement:** The `.detoxrc.cjs` `emulator` device config pins `Pixel_2_API_34_AOSP` (AVD name), matching the AOSP API 34 image provisioned by CI.
 The AVD must exist on the CI runner; the CI workflow creates it via `avdmanager` if absent.
 
 ## Adding a new device configuration

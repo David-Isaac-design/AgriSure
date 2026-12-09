@@ -47,6 +47,17 @@ test('seeds the fixture session before app bootstrap', async () => {
   expect(setToken).toHaveBeenCalledWith('fixture-token');
   expect(setWalletAddress).toHaveBeenCalledWith('fixture-address');
 });
+test('accepts Android launch arguments parsed as booleans', async () => {
+  (LaunchArguments.value as jest.Mock).mockReturnValue({
+    E2E_MODE: true,
+    E2E_MOCK_JWT: 'fixture-token',
+    E2E_MOCK_WALLET_ADDRESS: 'fixture-address',
+  });
+
+  await expect(bootstrapE2E()).resolves.toBe(true);
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('amana_onboarding_completed', 'true');
+  expect(setToken).toHaveBeenCalledWith('fixture-token');
+});
 test('clears an earlier session for an unauthenticated launch', async () => {
   (LaunchArguments.value as jest.Mock).mockReturnValue({ E2E_MODE: 'true' });
   await expect(bootstrapE2E()).resolves.toBe(true);

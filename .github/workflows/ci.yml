@@ -617,12 +617,24 @@ jobs:
         env:
           CI: true
 
+      - name: Capture iOS Detox failure diagnostics
+        if: failure()
+        run: |
+          mkdir -p e2e-diagnostics
+          cp /tmp/metro.log e2e-diagnostics/metro.log || true
+          xcrun simctl io "$SIMULATOR_UDID" screenshot e2e-diagnostics/simulator.png || true
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 15m --style compact --predicate 'process == "AmanaE2E"' > e2e-diagnostics/simulator.log || true
+          tail -n 250 e2e-diagnostics/metro.log || true
+          tail -n 250 e2e-diagnostics/simulator.log || true
+
       - name: Upload Detox artifacts on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: detox-ios-artifacts
-          path: mobile/.detox-artifacts/
+          path: |
+            mobile/.detox-artifacts/
+            mobile/e2e-diagnostics/
           retention-days: 7
 
   mobile-e2e-android:
@@ -738,12 +750,24 @@ jobs:
         env:
           CI: true
 
+      - name: Capture Android Detox failure diagnostics
+        if: failure()
+        run: |
+          mkdir -p e2e-diagnostics
+          cp /tmp/metro.log e2e-diagnostics/metro.log || true
+          adb logcat -d -t 5000 > e2e-diagnostics/logcat.log || true
+          adb exec-out screencap -p > e2e-diagnostics/simulator.png || true
+          grep -E 'ReactNativeJS|ReactNative|FATAL EXCEPTION|com\.amana\.mobile|Detox' e2e-diagnostics/logcat.log | tail -n 250 || true
+          tail -n 250 e2e-diagnostics/metro.log || true
+
       - name: Upload Detox artifacts on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: detox-android-artifacts
-          path: mobile/.detox-artifacts/
+          path: |
+            mobile/.detox-artifacts/
+            mobile/e2e-diagnostics/
           retention-days: 7
 
   contracts:

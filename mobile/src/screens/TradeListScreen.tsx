@@ -112,7 +112,7 @@ export default function TradeListScreen({ navigation }: Props) {
   }, [visibleErrorView]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View testID="trade-list-screen" style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>🌾 Trades</Text>

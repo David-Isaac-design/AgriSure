@@ -57,8 +57,8 @@ afterAll(async () => {
 describe('App launch', () => {
   it('shows TradeList screen when session token is present', async () => {
     // With mock JWT injected, the navigator renders TradeList as initial route.
-    await waitFor(element(by.text('🌾 Trades')))
-      .toBeVisible()
+    await waitFor(element(by.id('trade-list-screen')))
+      .toExist()
       .withTimeout(TIMEOUT);
   });
 

@@ -57,6 +57,7 @@ jobs:
       - name: Install iOS test utilities
         run: |
           brew tap wix/brew
+          brew trust --formula wix/brew/applesimutils
           brew install applesimutils
           pnpm exec detox build-framework-cache
 
@@ -138,6 +139,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: Cache AVD
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: avd-cache
@@ -189,6 +197,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           avd-name: Pixel_6_API_34
+          disable-linux-hw-accel: false
           script: cd mobile && pnpm test:e2e:android
         env:
           CI: true

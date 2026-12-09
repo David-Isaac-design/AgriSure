@@ -1,0 +1,94 @@
+diff --git a/lib/commonjs/views/Stack/Card.js b/lib/commonjs/views/Stack/Card.js
+index 80c49c8dd45bfa6f09ab71e93aacc2d0892581e0..fb3a39e28c92ff6321b46c6f1954d1acf6194cbf 100644
+--- a/lib/commonjs/views/Stack/Card.js
++++ b/lib/commonjs/views/Stack/Card.js
+@@ -170,15 +170,10 @@ class Card extends React.Component {
+     (_this$ref$current = this.ref.current) === null || _this$ref$current === void 0 ? void 0 : _this$ref$current.setPointerEvents(pointerEvents);
+   };
+   handleStartInteraction = () => {
+-    if (this.interactionHandle === undefined) {
+-      this.interactionHandle = _reactNative.InteractionManager.createInteractionHandle();
+-    }
++    // React Native 0.88 removed InteractionManager.
+   };
+   handleEndInteraction = () => {
+-    if (this.interactionHandle !== undefined) {
+-      _reactNative.InteractionManager.clearInteractionHandle(this.interactionHandle);
+-      this.interactionHandle = undefined;
+-    }
++    // Navigation transitions still work without blocking interaction callbacks.
+   };
+   handleGestureStateChange = _ref5 => {
+     let {
+diff --git a/lib/module/views/Stack/Card.js b/lib/module/views/Stack/Card.js
+index 2ea2ef104e5a8b8297ad8f2d3f4a84925f36cece..c4e9bc41c0ce3854db6dd83e760e106f327685e1 100644
+--- a/lib/module/views/Stack/Card.js
++++ b/lib/module/views/Stack/Card.js
+@@ -1,7 +1,7 @@
+ function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+ import Color from 'color';
+ import * as React from 'react';
+-import { Animated, InteractionManager, Platform, StyleSheet, View } from 'react-native';
++import { Animated, Platform, StyleSheet, View } from 'react-native';
+ import { forModalPresentationIOS } from '../../TransitionConfigs/CardStyleInterpolators';
+ import CardAnimationContext from '../../utils/CardAnimationContext';
+ import getDistanceForDirection from '../../utils/getDistanceForDirection';
+@@ -161,15 +161,10 @@ export default class Card extends React.Component {
+     (_this$ref$current = this.ref.current) === null || _this$ref$current === void 0 ? void 0 : _this$ref$current.setPointerEvents(pointerEvents);
+   };
+   handleStartInteraction = () => {
+-    if (this.interactionHandle === undefined) {
+-      this.interactionHandle = InteractionManager.createInteractionHandle();
+-    }
++    // React Native 0.88 removed InteractionManager.
+   };
+   handleEndInteraction = () => {
+-    if (this.interactionHandle !== undefined) {
+-      InteractionManager.clearInteractionHandle(this.interactionHandle);
+-      this.interactionHandle = undefined;
+-    }
++    // Navigation transitions still work without blocking interaction callbacks.
+   };
+   handleGestureStateChange = _ref5 => {
+     let {
+diff --git a/src/views/Stack/Card.tsx b/src/views/Stack/Card.tsx
+index af9cbbddf0276c8934964b6354d4334fc82b99f2..0bbe279c693311113b3ebdd869392079f979804b 100644
+--- a/src/views/Stack/Card.tsx
++++ b/src/views/Stack/Card.tsx
+@@ -2,7 +2,6 @@ import Color from 'color';
+ import * as React from 'react';
+ import {
+   Animated,
+-  InteractionManager,
+   Platform,
+   StyleProp,
+   StyleSheet,
+@@ -161,8 +160,6 @@ export default class Card extends React.Component<Props> {
+ 
+   private isSwiping = new Animated.Value(FALSE);
+ 
+-  private interactionHandle: number | undefined;
+-
+   private pendingGestureCallback: number | undefined;
+ 
+   private lastToValue: number | undefined;
+@@ -246,16 +243,12 @@ export default class Card extends React.Component<Props> {
+   };
+ 
+   private handleStartInteraction = () => {
+-    if (this.interactionHandle === undefined) {
+-      this.interactionHandle = InteractionManager.createInteractionHandle();
+-    }
++    // React Native 0.88 removed InteractionManager. Navigation transitions
++    // still work without globally blocking scheduled interaction callbacks.
+   };
+ 
+   private handleEndInteraction = () => {
+-    if (this.interactionHandle !== undefined) {
+-      InteractionManager.clearInteractionHandle(this.interactionHandle);
+-      this.interactionHandle = undefined;
+-    }
++    // Kept as a no-op because the stack calls this when transitions finish.
+   };
+ 
+   private handleGestureStateChange = ({

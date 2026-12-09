@@ -62,6 +62,14 @@ impl EscrowContract {
             sequence.disputed_at = Some(at);
         });
 
+        Self::record_trade_event(
+            &env,
+            trade_id,
+            "disputed",
+            initiator.clone(),
+            "dispute initiated",
+        );
+
         // Increment aggregate dispute counter
         let total_disputes: u64 = env
             .storage()
@@ -670,6 +678,14 @@ impl EscrowContract {
         env.storage()
             .instance()
             .set(&DataKey::TotalResolved, &(total_resolved + 1));
+
+        Self::record_trade_event(
+            &env,
+            trade_id,
+            "resolved",
+            mediator.clone(),
+            "dispute resolved",
+        );
 
         // 7. Emit event
         DisputeResolvedEvent {

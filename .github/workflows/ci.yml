@@ -700,18 +700,18 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-Pixel_6_API_34-${{ runner.os }}
+          key: avd-Pixel_2_API_34_AOSP-${{ runner.os }}
 
       - name: Create AVD (if not cached)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
-          sdkmanager "system-images;android-34;google_apis;x86_64"
+          sdkmanager "system-images;android-34;default;x86_64"
           echo "no" | avdmanager create avd \
             --force \
-            --name Pixel_6_API_34 \
-            --abi google_apis/x86_64 \
-            --package "system-images;android-34;google_apis;x86_64" \
-            --device "pixel_6"
+            --name Pixel_2_API_34_AOSP \
+            --abi default/x86_64 \
+            --package "system-images;android-34;default;x86_64" \
+            --device "pixel_2"
 
       - name: Cache Expo prebuild
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -747,15 +747,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
-          avd-name: Pixel_6_API_34
-          # Detox timed out because the Android 14 Pixel Launcher entered an
-          # ANR and kept the app window from receiving focus. Give the AVD
-          # enough resources to keep the launcher and React Native process
-          # responsive during the UI suite.
-          cores: 4
+          profile: pixel_2
+          avd-name: Pixel_2_API_34_AOSP
+          # Use a lean AOSP image and leave CPU capacity for the emulator host;
+          # the Google APIs Pixel image repeatedly ANR'd its launcher in CI.
+          cores: 2
           ram-size: 4096M
           heap-size: 1024M
           disable-linux-hw-accel: false

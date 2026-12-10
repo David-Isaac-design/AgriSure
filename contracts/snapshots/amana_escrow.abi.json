@@ -2647,7 +2647,7 @@
   },
   {
     "function_v0": {
-      "doc": "Return the total amount claimed (released) from a given trade.\\nThis calculates the amount based on trade status and clawback history.\\nReturns 0 if the trade has not completed or no funds have been released.",
+      "doc": "Return the amount released from a given trade. A clawback reduces\\n`trade.amount` before release, so the completed trade's stored amount\\nis already the amount that was eligible to claim.\\nReturns 0 if the trade has not completed or no funds have been released.",
       "inputs": [
         {
           "doc": "",

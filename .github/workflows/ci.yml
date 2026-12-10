@@ -629,10 +629,13 @@ jobs:
           exit 1
 
       - name: Prime Metro for iOS cold launch
-        run: >-
-          curl --fail --silent --show-error
-          'http://localhost:8081/src/index.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable'
-          --output /dev/null
+        run: |
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/index.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/testing/bootstrapE2E.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=true&runModule=false&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
 
       - name: Run Detox smoke tests (iOS)
         run: |
@@ -751,7 +754,7 @@ jobs:
 
       - name: Build Android APK (debug)
         run: |
-          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug --stacktrace
+          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug --stacktrace --info
         env:
           CI: true
 
@@ -768,10 +771,13 @@ jobs:
           exit 1
 
       - name: Prime Metro for Android cold launch
-        run: >-
-          curl --fail --silent --show-error
-          'http://localhost:8081/src/index.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable'
-          --output /dev/null
+        run: |
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/index.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/testing/bootstrapE2E.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=true&runModule=false&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
 
       - name: Start Android emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2

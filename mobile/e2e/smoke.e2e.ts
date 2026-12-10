@@ -19,18 +19,9 @@ import { mockAuthLaunchArgs } from './helpers/auth';
 import { startMockServer, stopMockServer } from './helpers/mockServer';
 
 const TIMEOUT = 15_000; // ms — generous for emulator cold-start
+let authenticatedRelaunchNeeded = false;
 
-// ---------------------------------------------------------------------------
-// Suite setup / teardown
-// ---------------------------------------------------------------------------
-
-beforeAll(async () => {
-  await startMockServer();
-});
-
-beforeEach(async () => {
-  // Launch with mock auth args so the app reads a pre-seeded JWT from
-  // launchArgs and skips the real wallet-connect flow.
+async function launchAuthenticatedApp(): Promise<void> {
   await device.launchApp({
     newInstance: true,
     launchArgs: {
@@ -43,11 +34,34 @@ beforeEach(async () => {
       notifications: 'YES',
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Suite setup / teardown
+// ---------------------------------------------------------------------------
+
+beforeAll(async () => {
+  await startMockServer();
+  await launchAuthenticatedApp();
+});
+
+beforeEach(async () => {
+  if (authenticatedRelaunchNeeded) {
+    await launchAuthenticatedApp();
+    authenticatedRelaunchNeeded = false;
+    return;
+  }
+
+  // Reset JS state between authenticated scenarios without repeatedly
+  // restarting SpringBoard on the iOS simulator.
+  await device.reloadReactNative();
 });
 
 afterAll(async () => {
-  await device.terminateApp();
+  // Close the fixture server before simulator teardown, which can time out if
+  // SpringBoard has crashed and otherwise keep Jest alive after failed tests.
   await stopMockServer();
+  await device.terminateApp();
 });
 
 // ---------------------------------------------------------------------------
@@ -88,6 +102,7 @@ describe('WalletConnect screen', () => {
         // No E2E_MOCK_JWT — triggers unauthenticated initial route.
       },
     });
+    authenticatedRelaunchNeeded = true;
 
     await waitFor(element(by.text('Connect Wallet')))
       .toBeVisible()
@@ -124,7 +139,9 @@ describe('Trade list navigation', () => {
     await element(by.text('Active')).tap();
 
     // The list re-renders — still visible (mock server returns same data).
-    await waitFor(element(by.text('All'))).toBeVisible().withTimeout(TIMEOUT);
+    await waitFor(element(by.text('All')))
+      .toBeVisible()
+      .withTimeout(TIMEOUT);
   });
 });
 
@@ -210,7 +227,7 @@ describe('Offline banner', () => {
       .toBeVisible()
       .withTimeout(TIMEOUT);
     await detoxExpect(
-      element(by.text('You appear to be offline. Check your connection and try again.')),
+      element(by.text('You appear to be offline. Check your connection and try again.'))
     ).toBeVisible();
 
     // Restore network.

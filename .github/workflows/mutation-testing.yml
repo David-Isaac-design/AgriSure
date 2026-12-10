@@ -125,7 +125,7 @@ jobs:
       - name: Run cargo mutants
         # Keep this independent report, but use the same 5% survival gate as
         # contracts.yml instead of cargo-mutants' stricter zero-survivor exit.
-        run: cargo mutants --workspace --in-place --output mutants.out || true
+        run: cargo mutants --workspace --in-place --output mutants-report || true
 
       - name: Enforce the contract mutation survival threshold
         run: |
@@ -133,7 +133,7 @@ jobs:
           import json, os, sys
           from pathlib import Path
           workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).resolve()
-          outcomes_path = workspace / 'contracts' / 'mutants.out' / 'outcomes.json'
+          outcomes_path = workspace / 'contracts' / 'mutants-report' / 'mutants.out' / 'outcomes.json'
           if not outcomes_path.exists():
               print(f'cargo-mutants report is missing: {outcomes_path}')
               sys.exit(1)
@@ -160,13 +160,13 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cargo-mutants-report-${{ github.run_number }}
-          path: contracts/mutants.out/
+          path: contracts/mutants-report/
           retention-days: 30
 
       - name: Summarise mutation results in job summary
         if: always()
         run: |
-          OUT="$GITHUB_WORKSPACE/contracts/mutants.out"
+          OUT="$GITHUB_WORKSPACE/contracts/mutants-report/mutants.out"
           if [ -f "$OUT/outcomes.json" ]; then
             echo "## cargo-mutants results" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY

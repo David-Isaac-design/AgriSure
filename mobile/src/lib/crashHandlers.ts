@@ -104,5 +104,8 @@ export function installCrashHandlers(): void {
   if (process.env.NODE_ENV === 'test') return;
   installGlobalErrorHandler();
   installPromiseRejectionHandler();
-  startAnrWatchdog();
+  // The repeating timer keeps iOS Detox's React Native bridge busy while a
+  // fresh app instance loads its bundle. Keep crash/rejection handlers in the
+  // E2E build, but leave the production-only ANR poller out of that build.
+  if (process.env.EXPO_PUBLIC_E2E !== 'true') startAnrWatchdog();
 }

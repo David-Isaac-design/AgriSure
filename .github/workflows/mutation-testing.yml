@@ -123,9 +123,36 @@ jobs:
         run: cargo install cargo-mutants --locked
 
       - name: Run cargo mutants
-        # The contracts workflow applies the 5% survival threshold from the
-        # generated outcomes; this job keeps the mutation run/report separate.
-        run: cargo mutants --workspace --in-place --output mutants.out
+        # Keep this independent report, but use the same 5% survival gate as
+        # contracts.yml instead of cargo-mutants' stricter zero-survivor exit.
+        run: cargo mutants --workspace --in-place --output mutants.out || true
+
+      - name: Enforce the contract mutation survival threshold
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          outcomes_path = Path('mutants.out') / 'outcomes.json'
+          if not outcomes_path.exists():
+              print('cargo-mutants did not write outcomes.json.')
+              sys.exit(1)
+          with outcomes_path.open() as f:
+              data = json.load(f)
+          baseline = [o for o in data.get('outcomes', []) if o.get('scenario') == 'Baseline']
+          if len(baseline) != 1 or baseline[0].get('summary') != 'Success':
+              print('cargo-mutants baseline failed; mutation results are not valid.')
+              sys.exit(1)
+          total = data.get('total_mutants', 0)
+          survived = data.get('missed', 0) + data.get('timeout', 0)
+          if total == 0:
+              print('No mutants generated after a successful baseline; expected contract source mutations.')
+              sys.exit(1)
+          rate = survived / total * 100
+          print(f'Survived {survived}/{total} mutants ({rate:.2f}%)')
+          if rate > 5.0:
+              print('Survival rate exceeds 5% threshold.')
+              sys.exit(1)
+          PY
 
       - name: Upload mutation report
         if: always()

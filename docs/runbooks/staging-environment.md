@@ -1,8 +1,11 @@
 # Staging Environment (Pilot Demos)
 
-Always-on staging for pilot demos, running the Stellar **testnet** escrow
-contract. It is auto-deployed from `main` by
+Intended always-on staging for pilot demos, running the Stellar **testnet** escrow
+contract. It can be auto-deployed from `main` by
 [`.github/workflows/staging-main-deploy.yml`](../../.github/workflows/staging-main-deploy.yml).
+The workflow skips deployment until the hosting provider is selected and the
+required GitHub `staging` environment secrets are configured. A skipped run
+does not mean that a deployment occurred.
 
 This is distinct from the ephemeral Docker Compose staging stack
 (`./scripts/staging-up.sh`, `.github/workflows/staging.yml`), which is
@@ -17,7 +20,8 @@ torn down after every run and is not a demo environment.
 | Frontend | Staging frontend host, set in the host project and linked from the `staging` environment in GitHub |
 
 Fill in the concrete hostnames in the GitHub `staging` environment, not in
-this file, so the URLs can change without a docs PR.
+this file, so the URLs can change without a docs PR. Use staging-only HTTPS
+endpoints; never use production URLs or deploy hooks here.
 
 ## Secrets (GitHub `staging` environment)
 
@@ -32,14 +36,18 @@ Secrets are never committed. See [secrets-policy.md](../secrets-policy.md).
 ## Deploy flow
 
 1. A commit lands on `main`.
-2. `Staging Deploy (main)` checks that `deployments/testnet.json` pins a
+2. The workflow checks that all three required staging secrets are present.
+   If any are missing, the deploy job is explicitly skipped and the run summary
+   says no deployment was attempted. Invalid non-HTTPS values fail preflight.
+3. `Staging Deploy (main)` checks that `deployments/testnet.json` pins a
    `contractId` and `wasmHash`. The deploy stops here if it does not.
-3. Backend and frontend deploy hooks are triggered.
-4. The job waits up to 5 minutes for `GET /health/ready` to return `200`.
-5. Smoke tests run: `GET /health`, `GET /health/startup`, and
+4. Backend and frontend deploy hooks are triggered.
+5. The job waits up to 5 minutes for `GET /health/ready` to return `200`.
+6. Smoke tests run: `GET /health`, `GET /health/startup`, and
    `scripts/staging-admin-smoke-test.sh` (see
    [staging-smoke-testing.md](../staging-smoke-testing.md)).
-6. The job summary records the URL and the deployed commit SHA.
+7. The job summary records the URL and the deployed commit SHA only after the
+   deploy and smoke tests succeed.
 
 Runs can also be started manually with `workflow_dispatch`.
 

@@ -6,7 +6,9 @@ module.exports = {
       config: 'e2e/jest.config.cjs',
     },
     jest: {
-      setupTimeout: 120_000,
+      // macos-26 cold Detox launches took about seven minutes; cap that setup
+      // wait without extending the timeouts for individual test assertions.
+      setupTimeout: 600_000,
     },
   },
 

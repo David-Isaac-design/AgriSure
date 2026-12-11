@@ -261,7 +261,6 @@ jobs:
     name: Visual Regression (Playwright)
     runs-on: ubuntu-24.04
     needs: [changes, frontend]
-    if: needs.changes.outputs.frontend == 'true'
     timeout-minutes: 8
     defaults:
       run:

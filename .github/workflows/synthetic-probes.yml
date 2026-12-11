@@ -14,9 +14,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  configuration:
+    name: Check synthetic probe configuration
+    runs-on: ubuntu-24.04
+    environment: staging
+    outputs:
+      configured: ${{ steps.preflight.outputs.configured }}
+    env:
+      STAGING_URL: ${{ secrets.STAGING_URL }}
+      SYNTHETIC_PROBE_BUYER_SECRET: ${{ secrets.SYNTHETIC_PROBE_BUYER_SECRET }}
+      SYNTHETIC_PROBE_SELLER_SECRET: ${{ secrets.SYNTHETIC_PROBE_SELLER_SECRET }}
+    steps:
+      - name: Check required staging probe secrets
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          if [[ -z "${STAGING_URL:-}" || -z "${STAGING_URL//[[:space:]]/}" ]]; then missing+=(STAGING_URL); fi
+          if [[ -z "${SYNTHETIC_PROBE_BUYER_SECRET:-}" || -z "${SYNTHETIC_PROBE_BUYER_SECRET//[[:space:]]/}" ]]; then missing+=(SYNTHETIC_PROBE_BUYER_SECRET); fi
+          if [[ -z "${SYNTHETIC_PROBE_SELLER_SECRET:-}" || -z "${SYNTHETIC_PROBE_SELLER_SECRET//[[:space:]]/}" ]]; then missing+=(SYNTHETIC_PROBE_SELLER_SECRET); fi
+
+          if [[ -n "${STAGING_URL:-}" && "${STAGING_URL:-}" != https://* ]]; then
+            printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+            echo '### Synthetic probe blocked by invalid configuration' >> "$GITHUB_STEP_SUMMARY"
+            echo 'STAGING_URL must be an HTTPS staging endpoint. No probe or transaction was attempted.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          if ((${#missing[@]} > 0)); then
+            printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+            {
+              echo '### Synthetic probe skipped'
+              echo 'No staging API request or Stellar transaction was attempted because these GitHub `staging` environment secrets are not configured:'
+              printf '%s\n' "- ${missing[@]}"
+              echo 'Configure a staging-only HTTPS API URL and dedicated low-value Stellar testnet accounts to enable the probe.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          printf 'configured=true\n' >> "$GITHUB_OUTPUT"
+          echo 'Synthetic probe configuration is present.' >> "$GITHUB_STEP_SUMMARY"
+
   probe:
     name: Run Critical Journey Probe
     runs-on: ubuntu-24.04
+    needs: configuration
+    if: needs.configuration.outputs.configured == 'true'
+    environment: staging
     defaults:
       run:
         working-directory: backend

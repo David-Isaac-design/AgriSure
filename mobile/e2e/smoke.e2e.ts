@@ -19,8 +19,9 @@ import { mockAuthLaunchArgs } from './helpers/auth';
 import { startMockServer, stopMockServer } from './helpers/mockServer';
 
 const TIMEOUT = 15_000; // ms — generous for emulator cold-start
-// The first iOS simulator launch on macos-26 took about 7 minutes in CI. Keep
-// the longer allowance on suite startup only; assertion waits stay at 15 sec.
+// The first iOS simulator launch on macos-26 took about 7 minutes in CI, and a
+// later React Native reload exceeded Jest's default hook timeout. Keep the
+// longer allowance on setup hooks; assertion waits stay at 15 sec.
 const APP_LAUNCH_TIMEOUT_MS = 600_000;
 let authenticatedRelaunchNeeded = false;
 
@@ -58,7 +59,7 @@ beforeEach(async () => {
   // Reset JS state between authenticated scenarios without repeatedly
   // restarting SpringBoard on the iOS simulator.
   await device.reloadReactNative();
-});
+}, APP_LAUNCH_TIMEOUT_MS);
 
 afterAll(async () => {
   // Close the fixture server before simulator teardown, which can time out if

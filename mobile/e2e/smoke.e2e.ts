@@ -19,11 +19,9 @@ import { mockAuthLaunchArgs } from './helpers/auth';
 import { startMockServer, stopMockServer } from './helpers/mockServer';
 
 const TIMEOUT = 15_000; // ms — generous for emulator cold-start
-// The first iOS simulator launch on macos-26 took about 7 minutes in CI, and a
-// later React Native reload exceeded Jest's default hook timeout. Keep the
-// longer allowance on setup hooks; assertion waits stay at 15 sec.
+// A cold iOS simulator launch on macos-26 took about 7 minutes in CI. Allow
+// native app setup that time while keeping assertion waits at 15 seconds.
 const APP_LAUNCH_TIMEOUT_MS = 600_000;
-let authenticatedRelaunchNeeded = false;
 
 async function launchAuthenticatedApp(): Promise<void> {
   await device.launchApp({
@@ -46,19 +44,12 @@ async function launchAuthenticatedApp(): Promise<void> {
 
 beforeAll(async () => {
   await startMockServer();
-  await launchAuthenticatedApp();
-}, APP_LAUNCH_TIMEOUT_MS);
+});
 
 beforeEach(async () => {
-  if (authenticatedRelaunchNeeded) {
-    await launchAuthenticatedApp();
-    authenticatedRelaunchNeeded = false;
-    return;
-  }
-
-  // Reset JS state between authenticated scenarios without repeatedly
-  // restarting SpringBoard on the iOS simulator.
-  await device.reloadReactNative();
+  // A fresh native launch resets React state between cases. Detox's
+  // reactNativeReload action can stall on iOS when CI Metro disables reloads.
+  await launchAuthenticatedApp();
 }, APP_LAUNCH_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -106,8 +97,6 @@ describe('WalletConnect screen', () => {
         // No E2E_MOCK_JWT — triggers unauthenticated initial route.
       },
     });
-    authenticatedRelaunchNeeded = true;
-
     await waitFor(element(by.text('Connect Wallet')))
       .toBeVisible()
       .withTimeout(TIMEOUT);

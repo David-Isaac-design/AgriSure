@@ -37,7 +37,26 @@ interface StepResult {
   error?: string;
 }
 
-const STAGING_URL = process.env.STAGING_URL || process.env.BACKEND_URL || "http://localhost:4000";
+const stagingUrl = process.env.STAGING_URL;
+if (!stagingUrl) {
+  console.error("STAGING_URL must be set to the configured staging API; refusing to use a local or implicit target.");
+  process.exit(1);
+}
+
+let parsedStagingUrl: URL;
+try {
+  parsedStagingUrl = new URL(stagingUrl);
+} catch {
+  console.error("STAGING_URL must be a valid HTTPS URL for the staging API.");
+  process.exit(1);
+}
+
+if (parsedStagingUrl.protocol !== "https:" || parsedStagingUrl.username || parsedStagingUrl.password) {
+  console.error("STAGING_URL must be an HTTPS staging URL without embedded credentials.");
+  process.exit(1);
+}
+
+const STAGING_URL = stagingUrl.replace(/\/+$/, "");
 const RPC_URL = process.env.STELLAR_RPC_URL || process.env.SOROBAN_RPC_URL || "https://soroban-testnet.stellar.org";
 const NETWORK_PASSPHRASE = process.env.STELLAR_NETWORK_PASSPHRASE || StellarSdk.Networks.TESTNET;
 const RESULTS_FILE = process.env.SYNTHETIC_PROBE_RESULTS_FILE || "synthetic-probe-results.jsonl";
@@ -94,7 +113,9 @@ async function authenticate(keypair: StellarSdk.Keypair): Promise<string> {
   }
   const { challenge } = (await challengeRes.json()) as { challenge: string };
 
-  const signature = keypair.sign(Buffer.from(challenge, "utf8")).toString("base64");
+  const signature = Buffer.from(
+    keypair.sign(Buffer.from(challenge, "utf8")),
+  ).toString("base64");
 
   const verifyRes = await fetch(`${STAGING_URL}/auth/verify`, {
     method: "POST",

@@ -19,6 +19,9 @@ import { mockAuthLaunchArgs } from './helpers/auth';
 import { startMockServer, stopMockServer } from './helpers/mockServer';
 
 const TIMEOUT = 15_000; // ms — generous for emulator cold-start
+// The first iOS simulator launch on macos-26 took about 7 minutes in CI. Keep
+// the longer allowance on suite startup only; assertion waits stay at 15 sec.
+const APP_LAUNCH_TIMEOUT_MS = 600_000;
 let authenticatedRelaunchNeeded = false;
 
 async function launchAuthenticatedApp(): Promise<void> {
@@ -43,7 +46,7 @@ async function launchAuthenticatedApp(): Promise<void> {
 beforeAll(async () => {
   await startMockServer();
   await launchAuthenticatedApp();
-});
+}, APP_LAUNCH_TIMEOUT_MS);
 
 beforeEach(async () => {
   if (authenticatedRelaunchNeeded) {

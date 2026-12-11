@@ -2,7 +2,7 @@
 # Revisit when GitHub deprecates ubuntu-24.04 or a newer LTS is needed; bump all workflows together.
 name: Staging Deploy (main)
 
-# Always-on pilot staging, auto-deployed from main (issue #467).
+# Optional pilot staging, auto-deployed from main after staging secrets are set.
 #
 # - push to main: triggers the staging deploy of backend + frontend via their
 #   host deploy hooks, waits for readiness, then runs the post-deploy smoke test.
@@ -34,12 +34,73 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  configuration:
+    name: Check staging deployment configuration
+    runs-on: ubuntu-24.04
+    environment: staging
+    outputs:
+      configured: ${{ steps.preflight.outputs.configured }}
+    env:
+      STAGING_URL: ${{ secrets.STAGING_URL }}
+      STAGING_BACKEND_DEPLOY_HOOK: ${{ secrets.STAGING_BACKEND_DEPLOY_HOOK }}
+      STAGING_FRONTEND_DEPLOY_HOOK: ${{ secrets.STAGING_FRONTEND_DEPLOY_HOOK }}
+    steps:
+      - name: Check required staging secrets
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          invalid=()
+
+          check_https_url() {
+            local name="$1"
+            local value="$2"
+            if [[ -z "${value//[[:space:]]/}" ]]; then
+              missing+=("$name")
+            elif [[ "$value" != https://* ]]; then
+              invalid+=("$name must use HTTPS")
+            fi
+          }
+
+          check_https_url STAGING_URL "${STAGING_URL:-}"
+          check_https_url STAGING_BACKEND_DEPLOY_HOOK "${STAGING_BACKEND_DEPLOY_HOOK:-}"
+          check_https_url STAGING_FRONTEND_DEPLOY_HOOK "${STAGING_FRONTEND_DEPLOY_HOOK:-}"
+
+          if ((${#invalid[@]} > 0)); then
+            printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+            {
+              echo '### Staging deployment blocked by invalid configuration'
+              printf '%s\n' "- ${invalid[@]}"
+              echo 'No deploy hook was called.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          if ((${#missing[@]} > 0)); then
+            printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+            {
+              echo '### Staging deployment skipped'
+              echo 'No staging deployment was attempted because these GitHub `staging` environment secrets are not configured:'
+              printf '%s\n' "- ${missing[@]}"
+              echo 'Configure staging-only HTTPS URLs and hooks after selecting the hosting provider.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          printf 'configured=true\n' >> "$GITHUB_OUTPUT"
+          echo 'Staging deploy configuration is present.' >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy & Smoke Test Staging
     runs-on: ubuntu-24.04
+    needs: configuration
+    if: needs.configuration.outputs.configured == 'true'
     environment: staging
     env:
       STAGING_URL: ${{ secrets.STAGING_URL }}
+      STAGING_BACKEND_DEPLOY_HOOK: ${{ secrets.STAGING_BACKEND_DEPLOY_HOOK }}
+      STAGING_FRONTEND_DEPLOY_HOOK: ${{ secrets.STAGING_FRONTEND_DEPLOY_HOOK }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,14 +118,17 @@ jobs:
 
       - name: Trigger backend deploy
         run: |
-          curl --fail --silent --show-error -X POST "${{ secrets.STAGING_BACKEND_DEPLOY_HOOK }}"
+          test -n "$STAGING_BACKEND_DEPLOY_HOOK" || { echo 'Backend deploy hook is empty; refusing deployment.'; exit 1; }
+          curl --fail --silent --show-error -X POST "$STAGING_BACKEND_DEPLOY_HOOK"
 
       - name: Trigger frontend deploy
         run: |
-          curl --fail --silent --show-error -X POST "${{ secrets.STAGING_FRONTEND_DEPLOY_HOOK }}"
+          test -n "$STAGING_FRONTEND_DEPLOY_HOOK" || { echo 'Frontend deploy hook is empty; refusing deployment.'; exit 1; }
+          curl --fail --silent --show-error -X POST "$STAGING_FRONTEND_DEPLOY_HOOK"
 
       - name: Wait for backend readiness
         run: |
+          test -n "$STAGING_URL" || { echo 'Staging URL is empty; refusing readiness checks.'; exit 1; }
           for i in $(seq 1 30); do
             if curl --fail --silent "$STAGING_URL/health/ready" > /dev/null; then
               echo "Backend ready after attempt $i"

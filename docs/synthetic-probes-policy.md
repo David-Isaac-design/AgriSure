@@ -23,10 +23,13 @@ step that broke rather than just "the probe failed."
 
 ## 2. Schedule and execution
 
-Runs hourly in staging via
+Runs hourly via
 [`.github/workflows/synthetic-probes.yml`](../.github/workflows/synthetic-probes.yml)
 (also runnable on demand with `workflow_dispatch`, and locally — see the
-script's header comment for the required environment variables).
+script's header comment for the required environment variables). The workflow
+checks staging configuration first. If the staging URL or either account
+secret is missing, the probe job is explicitly skipped and the summary states
+that no API request or Stellar transaction was attempted.
 
 **Flake tolerance:** target is under 2% failed runs over a rolling 7-day
 window, excluding runs that failed on an `infra` step during a known RPC
@@ -75,6 +78,11 @@ create are clearly marked (`"synthetic probe trade - safe to ignore"`) and
 touch no production tables. Rotate these secrets on the same quarterly
 cadence as other operational secrets — see
 [secrets-policy.md](./secrets-policy.md).
+
+The workflow reads the account keys and `STAGING_URL` from the GitHub `staging`
+environment and only accepts an HTTPS endpoint. The probe script has no
+localhost or implicit backend fallback, so missing staging configuration fails
+closed before network calls.
 
 ## 5. Pre-release hook
 

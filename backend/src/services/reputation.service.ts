@@ -142,6 +142,10 @@ export function sanitizeReviewComment(comment: string): string {
 export class ReputationService {
   constructor(private prisma: PrismaClient) {}
 
+  getTrustScoreSpec() {
+    return TRUST_SCORE_SPEC;
+  }
+
   /**
    * Pure trust score calculation from pre-aggregated factors.
    * Kept side-effect free so it can be unit tested per factor and reused by
@@ -248,6 +252,10 @@ export class ReputationService {
     }
 
     return { checked: rows.length, drifted: entries.length, entries };
+  }
+
+  async recomputeAllTrustScores(): Promise<DriftReport> {
+    return this.runNightlyRecompute();
   }
 
   async getUserReputation(walletAddress: string): Promise<ReputationResponse> {

@@ -108,6 +108,8 @@ pub enum DataKey {
     /// Admin-configured minimum trade amount for an escrow token. Absent means
     /// use DEFAULT_MIN_TRADE_AMOUNT.
     MinTradeAmount(Address),
+    /// Mutually agreed amendment awaiting counter-party acceptance.
+    PendingAmendment(u64),
 }
 
 // ---------------------------------------------------------------------------

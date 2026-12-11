@@ -21,7 +21,10 @@ jest.mock('bullmq', () => ({
   Worker: MockWorker,
 }));
 
-jest.mock('ioredis', () => jest.fn().mockImplementation(() => ({ quit: jest.fn() })));
+jest.mock('ioredis', () => jest.fn().mockImplementation(() => ({
+  on: jest.fn().mockReturnThis(),
+  quit: jest.fn().mockResolvedValue('OK'),
+})));
 
 jest.mock('../middleware/logger', () => ({
   appLogger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },

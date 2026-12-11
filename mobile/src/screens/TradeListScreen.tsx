@@ -45,6 +45,7 @@ function TradeCard({ trade, onPress }: { trade: Trade; onPress: () => void }) {
 
   return (
     <TouchableOpacity
+      testID={`trade-card-${trade.tradeId}`}
       style={styles.card}
       onPress={onPress}
       activeOpacity={0.75}
@@ -111,7 +112,7 @@ export default function TradeListScreen({ navigation }: Props) {
   }, [visibleErrorView]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View testID="trade-list-screen" style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>🌾 Trades</Text>
@@ -204,6 +205,7 @@ export default function TradeListScreen({ navigation }: Props) {
         </View>
       ) : (
         <FlatList
+          testID="trade-list"
           data={trades}
           keyExtractor={(item) => item.tradeId}
           contentContainerStyle={trades.length === 0 ? styles.emptyContainer : styles.listContent}

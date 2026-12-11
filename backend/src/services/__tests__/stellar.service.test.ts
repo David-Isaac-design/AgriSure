@@ -1,6 +1,11 @@
 import { StellarService } from '../stellar.service';
 import { Horizon, rpc as SorobanRpc, TransactionBuilder } from '@stellar/stellar-sdk';
 
+jest.mock('../../middleware/logger', () => ({
+  appLogger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
+import { appLogger } from '../../middleware/logger';
+
 /**
  * Mock Setup for Stellar SDK Integration Tests
  * 
@@ -66,6 +71,7 @@ describe('StellarService', () => {
   let mockSorobanRpc: jest.Mocked<SorobanRpc.Server>;
 
   beforeEach(() => {
+    jest.spyOn(Math, "random").mockReturnValue(1);
     // Get the mocked horizon server and soroban rpc
     const config = require('../../config/stellar');
     mockHorizonServer = config.horizonServer;
@@ -79,7 +85,7 @@ describe('StellarService', () => {
   });
 
   describe('getAccountBalance', () => {
-    const validPublicKey = 'GXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+    const validPublicKey = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
 
     it('should return USDC balance for valid address', async () => {
       const mockAccount = {
@@ -111,10 +117,10 @@ describe('StellarService', () => {
       expect(mockHorizonServer.loadAccount).toHaveBeenCalledWith(validPublicKey);
     });
 
-    it('should default to USDC when no assetCode is provided', async () => {
+    it('should default to the configured token when no assetCode is provided', async () => {
       const mockAccount = {
         balances: [
-          { asset_type: 'credit_alphanum4', asset_code: 'USDC', balance: '2500.5000000' },
+          { asset_type: 'credit_alphanum4', asset_code: 'cNGN', balance: '2500.5000000' },
         ],
       };
       mockHorizonServer.loadAccount.mockResolvedValue(mockAccount as any);
@@ -165,19 +171,16 @@ describe('StellarService', () => {
     });
 
     it('should log error details when balance fetch fails', async () => {
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
       const error = new Error('Network failure');
       mockHorizonServer.loadAccount.mockRejectedValue(error);
 
       await expect(stellarService.getAccountBalance(validPublicKey, 'USDC'))
         .rejects.toThrow();
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        `Failed to get balance for ${validPublicKey}:`,
-        error
+      expect(appLogger.error).toHaveBeenCalledWith(
+        expect.objectContaining({ error, publicKey: `${validPublicKey.substring(0, 8)}...` }),
+        'Failed to get account balance',
       );
-
-      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -211,7 +214,6 @@ describe('StellarService', () => {
     });
 
     it('should log transaction hash on successful submission', async () => {
-      const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
       const mockResponse: SorobanRpc.Api.SendTransactionResponse = {
         status: 'PENDING',
         hash: 'transaction-hash-123',
@@ -222,11 +224,10 @@ describe('StellarService', () => {
 
       await stellarService.submitTransaction(validSignedXdr);
 
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        'Transaction submitted with hash: transaction-hash-123'
+      expect(appLogger.info).toHaveBeenCalledWith(
+        expect.objectContaining({ hash: 'transaction-hash-123', provider: 'stellar' }),
+        'Transaction submitted',
       );
-
-      consoleLogSpy.mockRestore();
     });
 
     it('should throw RPC Error when response status is ERROR without errorResult', async () => {
@@ -294,7 +295,6 @@ describe('StellarService', () => {
     });
 
     it('should log error details when RPC error occurs', async () => {
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
       const mockResponse: any = {
         status: 'ERROR',
         hash: 'error-hash',
@@ -306,13 +306,13 @@ describe('StellarService', () => {
       await expect(stellarService.submitTransaction(validSignedXdr))
         .rejects.toThrow();
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith('RPC Error:', mockResponse);
-
-      consoleErrorSpy.mockRestore();
+      expect(appLogger.error).toHaveBeenCalledWith(
+        expect.objectContaining({ response: mockResponse, category: 'rpc_error' }),
+        'RPC Error',
+      );
     });
 
     it('should log error details when contract panic occurs', async () => {
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
       const mockResponse: any = {
         status: 'ERROR',
         errorResult: { message: 'Contract failed' },
@@ -325,9 +325,10 @@ describe('StellarService', () => {
       await expect(stellarService.submitTransaction(validSignedXdr))
         .rejects.toThrow();
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Contract Panic:', '{"message":"Contract failed"}');
-
-      consoleErrorSpy.mockRestore();
+      expect(appLogger.error).toHaveBeenCalledWith(
+        expect.objectContaining({ errorMessage: '{"message":"Contract failed"}', category: 'contract_panic' }),
+        'Contract Panic',
+      );
     });
 
     it('should handle network timeout errors', async () => {
@@ -335,7 +336,7 @@ describe('StellarService', () => {
       mockSorobanRpc.sendTransaction.mockRejectedValue(networkError);
 
       await expect(stellarService.submitTransaction(validSignedXdr))
-        .rejects.toThrow('Transaction submission failed: Network timeout');
+        .rejects.toThrow('Transaction submission failed: Stellar RPC timed out');
     });
 
     it('should parse contract error from string errorResult', async () => {

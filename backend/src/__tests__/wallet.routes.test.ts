@@ -142,7 +142,7 @@ describe("Wallet Routes", () => {
       expect(res.body).toHaveProperty("error", "Failed to fetch balance");
     });
 
-    it("GET /wallet/balance returns 400 when walletAddress is absent from the JWT payload", async () => {
+    it("rejects a JWT without a walletAddress claim", async () => {
       const secret = process.env.JWT_SECRET || "test-secret-at-least-32-characters-long";
       const tokenWithoutAddress = jwt.sign(
         { jti: "no-wallet-jti", nbf: Math.floor(Date.now() / 1000) - 5 },
@@ -157,8 +157,8 @@ describe("Wallet Routes", () => {
         .get("/wallet/balance")
         .set("Authorization", `Bearer ${tokenWithoutAddress}`);
 
-      expect(res.status).toBe(400);
-      expect(res.body).toHaveProperty("error", "Wallet address not found in token");
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe("Unauthorized");
     });
 
     it("GET /wallet/path-payment-quote returns 500 when PathPaymentService throws", async () => {

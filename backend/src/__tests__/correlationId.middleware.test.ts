@@ -8,6 +8,8 @@ import {
   TracedRequest,
 } from "../middleware/correlationId.middleware";
 import { createApp } from "../app";
+import { errorHandler } from "../middleware/errorHandler";
+import { AppError, ErrorCode } from "../errors/errorCodes";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -238,15 +240,15 @@ describe("correlationId – full app integration", () => {
 
   it("error responses include correlationId and requestId fields", async () => {
     // Mount a route that throws after the middleware chain is set up.
-    const testApp = createApp();
-    (testApp as any).get(
+    const testApp = express();
+    testApp.use(correlationIdMiddleware);
+    testApp.get(
       "/test-error",
       (_req: Request, _res: Response, next: NextFunction) => {
-        const err = new Error("boom");
-        (err as any).status = 422;
-        next(err);
+        next(new AppError(ErrorCode.VALIDATION_ERROR, "boom", 422));
       },
     );
+    testApp.use(errorHandler);
 
     const correlationId = "error-trace-id";
     const res = await request(testApp)

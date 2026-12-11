@@ -26,7 +26,7 @@ jest.mock("../config/stellar", () => ({
 }));
 
 jest.mock("../middleware/logger", () => ({
-  appLogger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() },
+  appLogger: { debug: jest.fn(), info: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

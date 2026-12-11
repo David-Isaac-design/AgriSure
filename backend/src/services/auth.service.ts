@@ -160,6 +160,13 @@ export class AuthService {
         throw new AppError(ErrorCode.AUTH_ERROR, 'Unauthorized: missing jti claim', 401);
       }
 
+      // Reject malformed wallet tokens before consulting Redis. Besides keeping
+      // authentication failures deterministic during a cache outage, this
+      // avoids looking up a token version under an undefined wallet key.
+      if (typeof decoded.walletAddress !== 'string' || !decoded.walletAddress.trim()) {
+        throw new AppError(ErrorCode.AUTH_ERROR, 'Unauthorized: missing walletAddress claim', 401);
+      }
+
       if (await this.isTokenRevoked(decoded.jti)) {
         throw new AppError(ErrorCode.AUTH_ERROR, 'Unauthorized: token has been revoked', 401);
       }

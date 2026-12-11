@@ -21,7 +21,7 @@ jest.mock("../config/stellar", () => ({
 }));
 
 jest.mock("../middleware/logger", () => ({
-  appLogger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() },
+  appLogger: { debug: jest.fn(), info: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
 
 jest.mock("../config/tracing", () => ({
@@ -217,12 +217,10 @@ describe("Stellar metrics (#521)", () => {
         /transaction submission failed/i,
       );
 
-      expect(recorder.submissions).toEqual([
-        expect.objectContaining({
-          operation: "submit_transaction",
-          outcome: "network_error",
-        }),
-      ]);
+      expect(recorder.submissions).toHaveLength(sendTxMock.mock.calls.length);
+      expect(recorder.submissions.every((submission) =>
+        submission.operation === "submit_transaction" && submission.outcome === "network_error",
+      )).toBe(true);
     });
   });
 

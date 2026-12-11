@@ -1,5 +1,5 @@
 /* eslint-disable no-undef, @typescript-eslint/no-explicit-any */
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { driverApi } from '../../api/driver';
 import { useAuthStore } from '../../stores/authStore';
 import {
@@ -28,7 +28,7 @@ jest.mock('../offline.service', () => ({
     getFirstAsync: jest.fn(async (_sql: string, p: any[]) => (mockKv.has(p[0]) ? { value: mockKv.get(p[0]) } : null)),
   })),
 }));
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
   makeDirectoryAsync: jest.fn().mockResolvedValue(undefined),
   copyAsync: jest.fn().mockResolvedValue(undefined),

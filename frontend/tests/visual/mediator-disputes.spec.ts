@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/wallet-fixture';
 
 // Unauthenticated/non-mediator visitors see the "Access Restricted" state,
 // which still exercises the page's shared spacing/typography (h1, container).

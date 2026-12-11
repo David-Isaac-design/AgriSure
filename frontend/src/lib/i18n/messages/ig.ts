@@ -31,6 +31,8 @@ const messages: PartialMessages = {
     assetValue: "Uru Ngwongwo",
     platformFee: "Ụgwọ Ikpo Okwu ({percent}%)",
     networkGasEst: "Atụmatụ Ụgwọ Network",
+    netSellerReceipt: "Ego Onye Na-ere Ga-anata",
+    netBuyerPayment: "Ego Onye Zụrụ Ga-akwụ",
     totalTradeValue: "Uru Azụmahịa Niile",
     stellarPathPayment: "Ịkwụ Ụgwọ Stellar Path",
     smartContractSecured: "NKWEKỌRỊTA AMAMIHE CHEKWARA YA",

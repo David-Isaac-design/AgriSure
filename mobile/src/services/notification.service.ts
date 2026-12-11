@@ -7,6 +7,8 @@ const PUSH_TOKEN_KEY = "amana_push_token";
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -109,7 +111,7 @@ export async function scheduleLocalNotification(
     content: {
       title,
       body,
-      data: data || {},
+      data: data ? { ...data } : {},
       sound: true,
     },
     trigger: null,

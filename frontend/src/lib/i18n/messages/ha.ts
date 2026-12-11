@@ -31,6 +31,8 @@ const messages: PartialMessages = {
     assetValue: "Ƙimar Kaya",
     platformFee: "Kuɗin Dandali ({percent}%)",
     networkGasEst: "Ƙiyasin Kuɗin Network",
+    netSellerReceipt: "Rasidin Mai Sayarwa Bayan Kuɗi",
+    netBuyerPayment: "Biyan Mai Saye Bayan Kuɗi",
     totalTradeValue: "Jimillar Ƙimar Ciniki",
     stellarPathPayment: "Biyan Stellar Path",
     smartContractSecured: "AN TSARE DA KWANGILA MAI WAYO",

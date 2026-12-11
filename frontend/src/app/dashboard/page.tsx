@@ -9,7 +9,6 @@ import { Activity, CreditCard, CheckCircle2, AlertCircle } from "lucide-react";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { SkeletonList } from "@/components/ui/SkeletonList";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { SellerListings } from "@/components/dashboard/SellerListings";
 
 export default function DashboardPage() {
   const { token, isAuthenticated } = useAuth();
@@ -135,7 +134,7 @@ export default function DashboardPage() {
           glowVariant="gold"
         >
           <div className="text-3xl font-bold text-text-primary mt-2">
-            {stats?.totalVolume ? `${stats.totalVolume.toLocaleString()} USDC` : "0 USDC"}
+            {stats?.totalVolume ? `${Number(stats.totalVolume).toLocaleString()} cNGN` : "0 cNGN"}
           </div>
           <div className="text-sm text-text-secondary mt-1">
             Total historical trade volume
@@ -180,9 +179,6 @@ export default function DashboardPage() {
         </BentoCard>
       </div>
 
-      {/* Seller Listings Management */}
-      <SellerListings token={token} />
-
       {/* Recent Activity Section */}
       <div className="space-y-4">
         <div className="flex justify-between items-end">
@@ -221,14 +217,14 @@ export default function DashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-border-default">
                   {recentTrades.map((trade) => (
-                    <tr key={trade.id} className="hover:bg-bg-elevated/40 transition-colors">
+                    <tr key={trade.tradeId} className="hover:bg-bg-elevated/40 transition-colors">
                       <td className="px-6 py-4">
-                        <Link href={`/trades/${trade.id}`} className="text-text-primary font-medium hover:text-gold">
-                          {trade.id}
+                        <Link href={`/trades/${trade.tradeId}`} className="text-text-primary font-medium hover:text-gold">
+                          {trade.tradeId}
                         </Link>
                       </td>
                       <td className="px-6 py-4 text-text-secondary">{trade.status}</td>
-                      <td className="px-6 py-4 text-text-secondary">{trade.amount}</td>
+                      <td className="px-6 py-4 text-text-secondary">{trade.amountCngn}</td>
                     </tr>
                   ))}
                 </tbody>

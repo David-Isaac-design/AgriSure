@@ -57,7 +57,8 @@ export interface ApiVersionedRequest {
 export const LEGACY_SUNSET_DATE = "Thu, 01 Jan 2027 00:00:00 GMT";
 
 function isVersionedPath(path: string): boolean {
-  return path === `/${API_VERSION}` || path.startsWith(`/${API_VERSION}/`);
+  const versionedPrefix = `/api/${API_VERSION}`;
+  return path === versionedPrefix || path.startsWith(`${versionedPrefix}/`);
 }
 
 function isLegacyPublicPath(path: string): boolean {

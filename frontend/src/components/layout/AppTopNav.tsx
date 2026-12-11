@@ -80,7 +80,7 @@ export function AppTopNav({
       </Link>
 
       {/* Nav links */}
-      <nav className="flex items-center gap-1">
+      <nav className="hidden lg:flex items-center gap-1" aria-label="Quick links">
         {TOP_NAV.map((item) => {
           const isActive = pathname?.startsWith(item.href);
           return (
@@ -92,7 +92,7 @@ export function AppTopNav({
       </nav>
 
       {/* Right side */}
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         {/* Admin role indicator */}
         {isAdmin && (
           <Badge variant="locked" size="sm">

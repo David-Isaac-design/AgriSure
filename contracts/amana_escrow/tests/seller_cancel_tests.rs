@@ -11,14 +11,8 @@ use soroban_sdk::{
 type Harness = AdminSignerFixture;
 
 fn create_trade(h: &Harness) -> u64 {
-    h.client().create_trade(
-        &h.buyer,
-        &h.seller,
-        &1_000i128,
-        &5000u32,
-        &5000u32,
-        &None,
-    )
+    h.client()
+        .create_trade(&h.buyer, &h.seller, &1_000i128, &5000u32, &5000u32, &None)
 }
 
 #[test]
@@ -48,11 +42,16 @@ fn cancel_by_seller_cancels_created_trade_and_emits_event() {
 
     let trade = h.client().get_trade(&trade_id);
     assert!(matches!(trade.status, TradeStatus::Cancelled));
-    assert!(h.client().get_release_sequence(&trade_id).cancelled_at.is_some());
+    assert!(
+        h.client()
+            .get_release_sequence(&trade_id)
+            .cancelled_at
+            .is_some()
+    );
 }
 
 #[test]
-#[should_panic(expected = "SELLER_CANCEL_INVALID_STATUS")]
+#[should_panic(expected = "Trade must be in Created status")]
 fn cancel_by_seller_rejects_funded_trade() {
     let h = Harness::new();
     let trade_id = h.funded_trade(1_000);
@@ -61,7 +60,7 @@ fn cancel_by_seller_rejects_funded_trade() {
 }
 
 #[test]
-#[should_panic(expected = "SELLER_CANCEL_INVALID_STATUS")]
+#[should_panic(expected = "Trade must be in Created status")]
 fn cancel_by_seller_rejects_already_cancelled_trade() {
     let h = Harness::new();
     let trade_id = create_trade(&h);

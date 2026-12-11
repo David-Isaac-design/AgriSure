@@ -1,19 +1,20 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import * as SecureStore from 'expo-secure-store';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import type { RootStackParamList } from '../types/navigation';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type LanguageCode } from '../i18n';
 import { ONBOARDING_COMPLETED_KEY } from './OnboardingScreen';
 
 export default function SettingsScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { t, i18n } = useTranslation();
 
   const replayOnboarding = async () => {
     try {
-      await AsyncStorage.removeItem(ONBOARDING_COMPLETED_KEY);
-    } catch (e) {
+      await SecureStore.deleteItemAsync(ONBOARDING_COMPLETED_KEY);
+    } catch {
       // Non-fatal: still navigate so the demo can proceed.
     }
     navigation.navigate('Onboarding');

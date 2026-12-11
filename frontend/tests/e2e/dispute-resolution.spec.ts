@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../helpers/wallet-fixture';
 
 const MEDIATOR_ADDRESS = 'GEXAMPLEMEDIATORPUBLICKEY1';
 const BUYER_ADDRESS = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
 const SELLER_ADDRESS = 'GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3';
+const EVIDENCE_CID = `Qm${'a'.repeat(44)}`;
 
 function testJwt(walletAddress: string) {
   const payload = {
@@ -30,7 +31,7 @@ async function seedMediatorWallet(page: Page) {
       };
       Object.assign(window, { freighter, freighterApi: freighter });
     },
-    { token: testJwt(addr), addr: MEDIATOR_ADDRESS },
+    { token: testJwt(MEDIATOR_ADDRESS), addr: MEDIATOR_ADDRESS },
   );
 }
 
@@ -38,7 +39,7 @@ test.describe('Dispute Resolution Flow', () => {
   test('displays open disputes on the mediator dashboard', async ({ page }) => {
     await seedMediatorWallet(page);
 
-    await page.route('http://localhost:4000/disputes?**', async (route) => {
+    await page.route('http://localhost:4000/api/v1/disputes?**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -63,7 +64,7 @@ test.describe('Dispute Resolution Flow', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades/4294967297/evidence', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/4294967297/evidence', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -82,7 +83,7 @@ test.describe('Dispute Resolution Flow', () => {
   test('resolves a dispute with equal split', async ({ page }) => {
     await seedMediatorWallet(page);
 
-    await page.route('http://localhost:4000/disputes?**', async (route) => {
+    await page.route('http://localhost:4000/api/v1/disputes?**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -107,7 +108,7 @@ test.describe('Dispute Resolution Flow', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades/4294967297/evidence', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/4294967297/evidence', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -115,7 +116,7 @@ test.describe('Dispute Resolution Flow', () => {
           evidence: [
             {
               id: 'ev-001',
-              cid: 'QmTestHash123',
+              cid: EVIDENCE_CID,
               mimeType: 'image/jpeg',
               uploadedBy: SELLER_ADDRESS,
               createdAt: new Date().toISOString(),
@@ -128,52 +129,41 @@ test.describe('Dispute Resolution Flow', () => {
     await page.goto('/mediator/disputes');
     await page.waitForLoadState('networkidle');
 
-    await page.getByText(/4294967297/i).click();
-    await expect(page.getByText(/resolve dispute/i)).toBeVisible();
+    await page.getByRole('link', { name: /Trade 4294967297 OPEN/i }).click();
+    await page.waitForURL('**/mediator/disputes/4294967297');
+    await expect(page.getByRole('heading', { name: 'Resolve Dispute' })).toBeVisible();
 
     const equalSplitButton = page.getByRole('button', {
       name: /equal split|50\/50/i,
     }).first();
-    if (await equalSplitButton.isVisible()) {
-      await equalSplitButton.click();
-      await expect(page.getByText(/confirm resolution/i)).toBeVisible();
-      await expect(page.getByText(/seller receives/i)).toBeVisible();
-    }
+    await expect(equalSplitButton).toBeVisible();
+    await equalSplitButton.click();
+    await expect(page.getByRole('heading', { name: 'Confirm Resolution' })).toBeVisible();
+    await expect(page.getByText(/seller receives/i)).toBeVisible();
   });
 
-  test('submits evidence for a dispute', async ({ page }) => {
+  test('loads evidence for a dispute', async ({ page }) => {
     await seedMediatorWallet(page);
 
-    await page.route('http://localhost:4000/trades/4294967297/evidence', async (route) => {
-      if (route.request().method() === 'POST') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            evidenceId: 'ev-002',
-            ipfsHash: 'QmNewEvidenceHash',
-          }),
-        });
-      } else {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            evidence: [
-              {
-                id: 'ev-001',
-                cid: 'QmExistingHash',
-                mimeType: 'video/mp4',
-                uploadedBy: SELLER_ADDRESS,
-                createdAt: new Date().toISOString(),
-              },
-            ],
-          }),
-        });
-      }
+    await page.route('http://localhost:4000/api/v1/trades/4294967297/evidence', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          evidence: [
+            {
+              id: 'ev-001',
+              cid: EVIDENCE_CID,
+              mimeType: 'video/mp4',
+              uploadedBy: SELLER_ADDRESS,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      });
     });
 
-    await page.route('http://localhost:4000/disputes?**', async (route) => {
+    await page.route('http://localhost:4000/api/v1/disputes?**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -200,7 +190,8 @@ test.describe('Dispute Resolution Flow', () => {
 
     await page.goto('/mediator/disputes');
     await page.waitForLoadState('networkidle');
-    await page.getByText(/4294967297/i).click();
-    await expect(page.getByText(/evidence/i)).toBeVisible();
+    await page.getByRole('link', { name: /Trade 4294967297 OPEN/i }).click();
+    await page.waitForURL('**/mediator/disputes/4294967297');
+    await expect(page.locator('video')).toHaveAttribute('src', new RegExp(`/ipfs/${EVIDENCE_CID}$`));
   });
 });

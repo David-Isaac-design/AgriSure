@@ -639,8 +639,9 @@ impl EscrowContract {
             .unwrap_or(true)
     }
 
-    /// Return the total amount claimed (released) from a given trade.
-    /// This calculates the amount based on trade status and clawback history.
+    /// Return the amount released from a given trade. A clawback reduces
+    /// `trade.amount` before release, so the completed trade's stored amount
+    /// is already the amount that was eligible to claim.
     /// Returns 0 if the trade has not completed or no funds have been released.
     pub fn get_claimed_amount(env: Env, trade_id: u64) -> i128 {
         let key = DataKey::Trade(trade_id);
@@ -650,11 +651,7 @@ impl EscrowContract {
         let trade: Trade = Self::load_trade(&env, &key);
         
         match trade.status {
-            TradeStatus::Completed => {
-                let original_amount = trade.amount;
-                let clawed_back = Self::get_clawback_total(env, trade_id);
-                original_amount.saturating_sub(clawed_back)
-            }
+            TradeStatus::Completed => trade.amount,
             _ => 0
         }
     }

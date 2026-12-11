@@ -60,8 +60,11 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
   );
 
   const open = useCallback(() => {
+    const activeElement = document.activeElement;
     previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      activeElement instanceof HTMLElement && activeElement !== document.body
+        ? activeElement
+        : null;
     setIsOpen(true);
     setQuery("");
     setResults(EMPTY_RESULTS);
@@ -265,6 +268,14 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
           <kbd className="hidden sm:inline-flex items-center rounded border border-border-default px-1.5 py-0.5 text-[10px] font-medium text-text-muted">
             Esc
           </kbd>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close search"
+            className="rounded p-1 text-text-muted hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
 
         {/* Results */}
@@ -275,7 +286,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
 
           {!error && !query.trim() && (
             <p className="px-4 py-6 text-center text-sm text-text-muted">
-              Search trades by ID, commodity, buyer, or seller…
+              Type to search trades by ID, commodity, buyer, or seller…
             </p>
           )}
 

@@ -1,4 +1,47 @@
-import { getApiBaseUrl } from './config';
+import {
+  getApiBaseUrl,
+  getStellarNetworkPassphrase,
+  getStellarRpcUrl,
+} from './api/env';
+import { authApi } from './api/auth';
+import { tradesApi } from './api/trades';
+import { disputesApi } from './api/disputes';
+import { walletApi } from './api/wallet';
+import { reputationApi } from './api/reputation';
+import { searchApi } from './api/search';
+import { streamsApi } from './api/streams';
+import { adminAuditApi } from './api/adminAudit';
+import { adminStreamsApi } from './api/adminStreams';
+
+export { ApiError } from './api/client';
+export type * from './api/types';
+export type {
+  ClawbackPreviewRequest,
+  ClawbackPreviewResponse,
+  ResumeStreamRequest,
+  ResumeStreamResponse,
+  StreamRemainingResponse,
+  StreamResponse,
+  SuspendStreamRequest,
+  SuspendStreamResponse,
+} from './api/streams';
+
+export const api = {
+  auth: authApi,
+  trades: tradesApi,
+  disputes: disputesApi,
+  wallet: walletApi,
+  reputation: reputationApi,
+  search: searchApi,
+  streams: streamsApi,
+  adminAudit: adminAuditApi,
+  adminStreams: adminStreamsApi,
+};
+
+export const apiConfig = {
+  getStellarNetworkPassphrase,
+  getStellarRpcUrl,
+};
 
 export type NotificationChannel = 'in_app' | 'email' | 'sms' | 'push';
 

@@ -26,8 +26,8 @@ export function LegalDisclaimerModal({
   lossRatio,
   tradeValueCngn,
 }: LegalDisclaimerModalProps) {
-  const buyerPercentage = lossRatio.buyer / 100;
-  const sellerPercentage = lossRatio.seller / 100;
+  const buyerPercentage = lossRatio.buyer / 10_000;
+  const sellerPercentage = lossRatio.seller / 10_000;
 
   return (
     <Modal open={isOpen} onOpenChange={(open) => !open && onDecline()}>

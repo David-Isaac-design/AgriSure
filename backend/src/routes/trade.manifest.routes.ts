@@ -107,6 +107,7 @@ export function createTradeManifestRouter(
         tradeId,
         callerAddress: walletAddress,
         driverName: parsed.data.driverName,
+        driverPhone: parsed.data.phone,
         driverIdNumber: parsed.data.phone,
         vehicleRegistration: parsed.data.licensePlate,
         routeDescription,

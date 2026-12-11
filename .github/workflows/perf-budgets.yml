@@ -74,6 +74,9 @@ jobs:
       contents: read
       pull-requests: write
     services:
+      jaeger:
+        image: jaegertracing/all-in-one:1.76.0
+        ports: ["4318:4318"]
       postgres:
         image: postgres:17-alpine
         env:
@@ -92,6 +95,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NODE_ENV: production
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:4318
       PORT: "4000"
       DATABASE_URL: postgresql://postgres:password@localhost:5432/amana_perf
       REDIS_URL: redis://localhost:6379
@@ -107,17 +111,19 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
 
       - name: Install backend deps
         working-directory: backend
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prod=false
 
       - name: Build backend
         working-directory: backend
@@ -130,6 +136,10 @@ jobs:
       - name: Start backend
         working-directory: backend
         run: |
+          # An unfunded, ephemeral key satisfies admin startup validation.
+          # The read-only smoke profile never submits a transaction.
+          export ADMIN_SECRET_KEY=$(node -e 'process.stdout.write(require("@stellar/stellar-sdk").Keypair.random().secret())')
+          echo "::add-mask::$ADMIN_SECRET_KEY"
           nohup node dist/index.js > /tmp/backend.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:4000/health/live > /dev/null; then

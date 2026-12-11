@@ -21,8 +21,18 @@ jest.mock("../config/stellar", () => ({
 }));
 
 jest.mock("../middleware/logger", () => ({
-  appLogger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() },
+  appLogger: { debug: jest.fn(), info: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
+
+// Keep retry-focused cases deterministic and fast; a test must never wait for
+// the production exponential backoff timer.
+beforeEach(() => {
+  __setRetrySleepForTests(jest.fn().mockResolvedValue(undefined));
+});
+
+afterEach(() => {
+  __resetRetrySleepForTests();
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

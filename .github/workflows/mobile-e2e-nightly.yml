@@ -12,6 +12,11 @@ on:
 # production releases. It mirrors the mobile-e2e-ios / mobile-e2e-android
 # jobs in ci.yml but always runs regardless of path filters.
 
+env:
+  APP_VARIANT: e2e
+  EXPO_PUBLIC_E2E: 'true'
+  EXPO_PUBLIC_API_URL: http://localhost:4001
+
 jobs:
   mobile-e2e-ios-nightly:
     name: Nightly Smoke — iOS
@@ -26,6 +31,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -43,28 +50,46 @@ jobs:
           xcode-version: latest-stable
 
       - name: Expo prebuild (iOS)
-        run: pnpm expo prebuild --platform ios --non-interactive
+        run: pnpm expo prebuild --clean --platform ios --non-interactive
         env:
           CI: true
 
+      - name: Install iOS test utilities
+        run: |
+          brew tap wix/brew
+          brew trust --formula wix/brew/applesimutils
+          brew install applesimutils
+          pnpm exec detox build-framework-cache
+
+      - name: Select and boot an installed iOS simulator
+        run: node e2e/select-ios-simulator.cjs
+
       - name: Build iOS app for simulator
         run: |
+          set -o pipefail
           xcodebuild \
-            -workspace ios/Amana.xcworkspace \
-            -scheme Amana \
+            -workspace ios/AmanaE2E.xcworkspace \
+            -scheme AmanaE2E \
             -configuration Debug \
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
-            -destination "platform=iOS Simulator,name=iPhone 15,OS=17.5" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             build \
             | xcpretty --color
         env:
           CI: true
 
-      - name: Boot iOS simulator
+      - name: Start Metro
         run: |
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15" | grep "17.5" | head -1 | grep -E -o '\([-A-F0-9]+\)' | tr -d '()')
-          xcrun simctl boot "$UDID" || true
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
 
       - name: Run Detox smoke tests (iOS)
         run: pnpm test:e2e:ios
@@ -92,6 +117,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -112,6 +139,15 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
+      - name: Enable KVM for Android emulator
+        run: |
+          if [[ ! -e /dev/kvm ]]; then
+            echo "::error::KVM is unavailable on this runner."
+            exit 1
+          fi
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: Cache AVD
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: avd-cache
@@ -119,20 +155,21 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-nightly-Pixel_6_API_34-${{ runner.os }}
+          key: avd-nightly-Pixel_2_API_34_AOSP-${{ runner.os }}
 
       - name: Create AVD
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
+          sdkmanager "system-images;android-34;default;x86_64"
           echo "no" | avdmanager create avd \
             --force \
-            --name Pixel_6_API_34 \
-            --abi google_apis/x86_64 \
-            --package "system-images;android-34;google_apis;x86_64" \
-            --device "pixel_6"
+            --name Pixel_2_API_34_AOSP \
+            --abi default/x86_64 \
+            --package "system-images;android-34;default;x86_64" \
+            --device "pixel_2"
 
       - name: Expo prebuild (Android)
-        run: pnpm expo prebuild --platform android --non-interactive
+        run: pnpm expo prebuild --clean --platform android --non-interactive
         env:
           CI: true
 
@@ -142,14 +179,27 @@ jobs:
         env:
           CI: true
 
+      - name: Start Metro
+        run: |
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
+
       - name: Start emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
-          avd-name: Pixel_6_API_34
+          profile: pixel_2
+          avd-name: Pixel_2_API_34_AOSP
+          disable-linux-hw-accel: false
           script: cd mobile && pnpm test:e2e:android
         env:
           CI: true

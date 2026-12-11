@@ -817,9 +817,7 @@ components:
         sellerAddress:
           type: string
         amountUsdc:
-          oneOf:
-            - type: string
-            - type: number
+          type: string
         buyerLossBps:
           type: integer
           minimum: 0

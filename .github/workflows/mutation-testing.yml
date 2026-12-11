@@ -37,11 +37,13 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
 
@@ -121,28 +123,56 @@ jobs:
         run: cargo install cargo-mutants --locked
 
       - name: Run cargo mutants
-        # Threshold (5% survived) is configured in .cargo-mutants.toml;
-        # cargo-mutants exits non-zero when the threshold is exceeded.
-        run: cargo mutants --workspace --in-place --output mutants.out
+        # Keep this independent report, but use the same 5% survival gate as
+        # contracts.yml instead of cargo-mutants' stricter zero-survivor exit.
+        run: cargo mutants --workspace --in-place --output mutants-report || true
+
+      - name: Enforce the contract mutation survival threshold
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).resolve()
+          outcomes_path = workspace / 'contracts' / 'mutants-report' / 'mutants.out' / 'outcomes.json'
+          if not outcomes_path.exists():
+              print(f'cargo-mutants report is missing: {outcomes_path}')
+              sys.exit(1)
+          with outcomes_path.open() as f:
+              data = json.load(f)
+          baseline = [o for o in data.get('outcomes', []) if o.get('scenario') == 'Baseline']
+          if len(baseline) != 1 or baseline[0].get('summary') != 'Success':
+              print('cargo-mutants baseline failed; mutation results are not valid.')
+              sys.exit(1)
+          total = data.get('total_mutants', 0)
+          survived = data.get('missed', 0) + data.get('timeout', 0)
+          if total == 0:
+              print('No mutants generated after a successful baseline; expected contract source mutations.')
+              sys.exit(1)
+          rate = survived / total * 100
+          print(f'Survived {survived}/{total} mutants ({rate:.2f}%)')
+          if rate > 5.0:
+              print('Survival rate exceeds 5% threshold.')
+              sys.exit(1)
+          PY
 
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: cargo-mutants-report-${{ github.run_number }}
-          path: contracts/mutants.out/
+          path: contracts/mutants-report/
           retention-days: 30
 
       - name: Summarise mutation results in job summary
         if: always()
         run: |
-          OUT="mutants.out"
+          OUT="$GITHUB_WORKSPACE/contracts/mutants-report/mutants.out"
           if [ -f "$OUT/outcomes.json" ]; then
             echo "## cargo-mutants results" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "Report artifact: cargo-mutants-report-${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Threshold (max survived %): see \`.cargo-mutants.toml\`." >> $GITHUB_STEP_SUMMARY
+            echo "Threshold (max survived %): 5%." >> $GITHUB_STEP_SUMMARY
           else
             echo "Mutation report not found." >> $GITHUB_STEP_SUMMARY
           fi

@@ -32,15 +32,43 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  aws_mode:
+    name: AWS infrastructure mode
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - name: Report backup and restore availability
+        id: mode
+        env:
+          AWS_INFRASTRUCTURE_ENABLED: ${{ vars.AWS_INFRASTRUCTURE_ENABLED }}
+        run: |
+          if [[ "$AWS_INFRASTRUCTURE_ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "AWS infrastructure is enabled. Selected backup jobs may access the configured S3 bucket." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "S3-backed freshness and restore jobs are intentionally skipped. No AWS credential action or S3 command will run. A manually requested simulated-gap freshness check remains AWS-free. Set the repository variable \`AWS_INFRASTRUCTURE_ENABLED\` to \`true\` only after the backup bucket and its scoped credentials are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   freshness:
     name: Backup Freshness Gate
     runs-on: ubuntu-24.04
-    if: >
-      github.event_name == 'schedule' && github.event.schedule == '0 4 * * 1' ||
-      github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'freshness' || github.event.inputs.mode == 'both')
+    needs: aws_mode
+    if: >-
+      (needs.aws_mode.outputs.enabled == 'true' &&
+      (github.event_name == 'schedule' && github.event.schedule == '0 4 * * 1' ||
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'freshness' || github.event.inputs.mode == 'both'))) ||
+      (github.event_name == 'workflow_dispatch' &&
+      (github.event.inputs.mode == 'freshness' || github.event.inputs.mode == 'both') &&
+      github.event.inputs.simulate_gap == 'true')
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -84,9 +112,13 @@ jobs:
     name: Quarterly Restore Drill
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    if: >
-      github.event_name == 'schedule' && github.event.schedule == '0 5 1 1,4,7,10 *' ||
-      github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'drill' || github.event.inputs.mode == 'both')
+    needs: aws_mode
+    if: >-
+      needs.aws_mode.outputs.enabled == 'true' &&
+      (github.event_name == 'schedule' && github.event.schedule == '0 5 1 1,4,7,10 *' ||
+      github.event_name == 'workflow_dispatch' && (github.event.inputs.mode == 'drill' || github.event.inputs.mode == 'both'))
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

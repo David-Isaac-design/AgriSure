@@ -8,6 +8,7 @@
 
 jest.mock("../config/env", () => ({
   env: { NODE_ENV: "test", JWT_SECRET: "test-jwt-secret-value-with-minimum-length-32" },
+  runtimeEnvValue: (key: string) => process.env[key],
 }));
 
 jest.mock("../config/rateLimit", () => ({
@@ -327,23 +328,11 @@ describe("Stream cache service", () => {
 
   // ── Performance benchmark ───────────────────────────────────────────────
 
-  describe("performance impact", () => {
-    const ITERATIONS = 50;
-
-    it("measures cache hit vs cache miss latency", async () => {
+  describe("cache effectiveness", () => {
+    it("serves cached state without querying the database", async () => {
       setMockStream(makeStream());
-
-      // Measure cache-miss latency (worst case: Redis miss + DB fetch + Redis set)
-      mockRedisGet.mockResolvedValue(null);
-      const missStart = Date.now();
-      for (let i = 0; i < ITERATIONS; i++) {
-        await getCachedStreamState(`${STREAM_ID}-${i}`);
-      }
-      const missDuration = Date.now() - missStart;
-
-      // Measure cache-hit latency (best case: Redis hit, no DB)
       const cached = {
-        streamId: "perf-test",
+        streamId: STREAM_ID,
         status: StreamStatus.ACTIVE,
         totalVested: "10000",
         claimed: "2500",
@@ -355,23 +344,11 @@ describe("Stream cache service", () => {
         cachedAt: new Date().toISOString(),
       };
       mockRedisGet.mockResolvedValue(JSON.stringify(cached));
-      const hitStart = Date.now();
-      for (let i = 0; i < ITERATIONS; i++) {
-        await getCachedStreamState(`perf-${i}`);
-      }
-      const hitDuration = Date.now() - hitStart;
+      const result = await getCachedStreamState(STREAM_ID);
+      const { prisma } = require("../lib/db");
 
-      const avgMiss = missDuration / ITERATIONS;
-      const avgHit = hitDuration / ITERATIONS;
-
-      expect(avgHit).toBeLessThan(avgMiss * 0.8);
-
-      // Log results for visibility
-      const { appLogger } = require("../middleware/logger");
-      appLogger.info(
-        { avgMissMs: avgMiss.toFixed(2), avgHitMs: avgHit.toFixed(2), ratio: (avgMiss / avgHit).toFixed(2) },
-        "[Perf] Cache hit vs miss benchmark",
-      );
+      expect(result).toMatchObject({ streamId: STREAM_ID, claimed: "2500" });
+      expect(prisma.stream.findUnique).not.toHaveBeenCalled();
     });
   });
 });

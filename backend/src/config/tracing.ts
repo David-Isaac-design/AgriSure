@@ -211,7 +211,7 @@ function buildSdk() {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { SemanticResourceAttributes } = require('@opentelemetry/semantic-conventions');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { JaegerExporter } = require('@opentelemetry/exporter-jaeger');
+  const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-http');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { ZipkinExporter } = require('@opentelemetry/exporter-zipkin');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -219,9 +219,14 @@ function buildSdk() {
 
   const exporters: any[] = [];
 
-  if (env.JAEGER_ENDPOINT || env.NODE_ENV === 'production') {
-    exporters.push(new JaegerExporter({
-      endpoint: env.JAEGER_ENDPOINT || 'http://localhost:14268/api/traces',
+  const hasOtlpEndpoint = Boolean(env.JAEGER_ENDPOINT || env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT || env.OTEL_EXPORTER_OTLP_ENDPOINT);
+  if (hasOtlpEndpoint || (env.NODE_ENV === 'production' && !env.ZIPKIN_ENDPOINT)) {
+    const baseEndpoint = env.OTEL_EXPORTER_OTLP_ENDPOINT?.replace(/\/+$/, '');
+    exporters.push(new OTLPTraceExporter({
+      url:
+        env.JAEGER_ENDPOINT ||
+        env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ||
+        (baseEndpoint ? `${baseEndpoint}/v1/traces` : 'http://localhost:4318/v1/traces'),
     }));
   }
 

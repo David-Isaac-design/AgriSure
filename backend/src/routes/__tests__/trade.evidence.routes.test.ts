@@ -1,89 +1,65 @@
-import express from 'express';
-import request from 'supertest';
+import express from "express";
+import request from "supertest";
 import {
   DisputeEvidenceTradeNotFoundError,
   DisputeEvidenceAccessDeniedError,
   TradeNotDisputedError,
-} from '../../services/trade.evidence.service';
-import tradeEvidenceRoutes from '../trade.evidence.routes';
+} from "../../services/trade.evidence.service";
+import { createTradeEvidenceRouter } from "../trade.evidence.routes";
 
-jest.mock('../../services/trade.evidence.service', () => {
-  const actual = jest.requireActual('../../services/trade.evidence.service');
-  return {
-    ...actual,
-    listTradeEvidence: jest.fn(),
-  };
-});
+jest.mock("../../middleware/auth.middleware", () => ({
+  authMiddleware: (req: any, res: any, next: any) => {
+    if (req.headers.authorization !== "Bearer valid-token") {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    req.user = { walletAddress: "GTESTBUYER" };
+    next();
+  },
+}));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { listTradeEvidence } = require('../../services/trade.evidence.service');
-
-function buildApp() {
+function buildApp(list: jest.Mock) {
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    (req as any).user = { id: 'user-1', role: 'buyer' };
-    next();
-  });
-  app.use('/trades', tradeEvidenceRoutes);
+  app.use("/trades", createTradeEvidenceRouter({ list } as never));
   return app;
 }
 
-describe('trade.evidence.routes', () => {
-  let app: express.Express;
+describe("trade.evidence.routes", () => {
+  let list: jest.Mock;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    app = buildApp();
+    list = jest.fn();
   });
 
-  describe('GET /trades/:tradeId/evidence', () => {
-    it('returns a paginated evidence list on the happy path', async () => {
-      const payload = {
-        items: [
-          { id: 'ev-1', tradeId: 'trade-1', description: 'photo', createdAt: '2024-01-01T00:00:00.000Z' },
-        ],
-        page: 1,
-        pageSize: 10,
-        total: 1,
-        totalPages: 1,
-      };
-      listTradeEvidence.mockResolvedValue(payload);
+  it("requires authentication", async () => {
+    const response = await request(buildApp(list)).get("/trades/trade-1/evidence");
+    expect(response.status).toBe(401);
+  });
 
-      const res = await request(app)
-        .get('/trades/trade-1/evidence')
-        .query({ page: '1', pageSize: '10' });
+  it("returns paginated evidence for a trade party", async () => {
+    const payload = { items: [{ id: "video:1", type: "video" }], pagination: { page: 1, limit: 10, total: 1, totalPages: 1 } };
+    list.mockResolvedValue(payload);
+    const response = await request(buildApp(list))
+      .get("/trades/trade-1/evidence")
+      .set("Authorization", "Bearer valid-token")
+      .query({ page: "1", limit: "10" });
 
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual(payload);
-      expect(listTradeEvidence).toHaveBeenCalledTimes(1);
-    });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(payload);
+    expect(list).toHaveBeenCalledWith("trade-1", "GTESTBUYER", { type: undefined, page: 1, limit: 10 });
+  });
 
-    it('maps DisputeEvidenceTradeNotFoundError to 404', async () => {
-      listTradeEvidence.mockRejectedValue(new DisputeEvidenceTradeNotFoundError('trade-1'));
-
-      const res = await request(app).get('/trades/trade-1/evidence');
-
-      expect(res.status).toBe(404);
-      expect(res.body).toMatchObject({ error: expect.any(String) });
-    });
-
-    it('maps DisputeEvidenceAccessDeniedError to 403', async () => {
-      listTradeEvidence.mockRejectedValue(new DisputeEvidenceAccessDeniedError('trade-1'));
-
-      const res = await request(app).get('/trades/trade-1/evidence');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toMatchObject({ error: expect.any(String) });
-    });
-
-    it('maps TradeNotDisputedError to 409', async () => {
-      listTradeEvidence.mockRejectedValue(new TradeNotDisputedError('trade-1'));
-
-      const res = await request(app).get('/trades/trade-1/evidence');
-
-      expect(res.status).toBe(409);
-      expect(res.body).toMatchObject({ error: expect.any(String) });
-    });
+  it.each([
+    [new DisputeEvidenceTradeNotFoundError(), 404],
+    [new DisputeEvidenceAccessDeniedError(), 403],
+    [new TradeNotDisputedError(), 409],
+  ])("maps service errors to their HTTP status", async (error, status) => {
+    list.mockRejectedValue(error);
+    const response = await request(buildApp(list))
+      .get("/trades/trade-1/evidence")
+      .set("Authorization", "Bearer valid-token");
+    expect(response.status).toBe(status);
+    expect(response.body.error).toEqual(expect.any(String));
   });
 });

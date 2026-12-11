@@ -22,7 +22,7 @@
 //!   assert the contract rejects it.
 //!
 //! This module is compiled for native / test builds only
-//! (`#[cfg(not(feature = "wasm"))]` in `lib.rs`).
+//! (`#[cfg(not(target_arch = "wasm32"))]` in `lib.rs`).
 
 #![allow(dead_code)]
 

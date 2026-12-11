@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { reportCrash } from '../lib/crashReporter';
 

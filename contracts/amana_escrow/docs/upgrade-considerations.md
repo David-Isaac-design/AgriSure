@@ -16,12 +16,12 @@ upgrade automatically.
 
 ## Storage Layout Compatibility
 
-The contract uses a `CURRENT_SCHEMA_VERSION` constant (currently `2`) written
+The contract uses a `CURRENT_SCHEMA_VERSION` constant (currently `3`) written
 to instance storage at `initialize()`. Before any structural storage change,
 bump this version:
 
 ```rust
-pub const CURRENT_SCHEMA_VERSION: u32 = 2; // bump when layout changes
+pub const CURRENT_SCHEMA_VERSION: u32 = 3; // bump when layout changes
 ```
 
 Then gate migration logic on the old version:
@@ -30,17 +30,19 @@ Then gate migration logic on the old version:
 let version = env.storage().instance()
     .get(&DataKey::SchemaVersion)
     .unwrap_or(1u32);
-if version < 2 {
+if version < 3 {
     // run migration
 }
-env.storage().instance().set(&DataKey::SchemaVersion, &2u32);
+env.storage().instance().set(&DataKey::SchemaVersion, &3u32);
 ```
 
 The `DataKey` enum uses named variants. **Always append new variants** — never
 reorder or rename existing ones, as the XDR encoding is keyed by position.
 `DataKey` lives in `src/storage.rs`; the trade ceiling and per-token minimum
-keys were appended in schema version 2. Existing deployments continue to use
-`MAX_TRADE_VALUE` and `DEFAULT_MIN_TRADE_AMOUNT` when those keys are absent.
+keys were appended in schema version 2. The pending-amendment key was appended
+in schema version 3 and is absent for existing trades until a proposal is made.
+Existing deployments continue to use `MAX_TRADE_VALUE` and
+`DEFAULT_MIN_TRADE_AMOUNT` when those configuration keys are absent.
 
 ---
 

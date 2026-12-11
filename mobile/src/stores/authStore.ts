@@ -2,16 +2,19 @@ import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 
 interface AuthState {
+  role: 'admin' | 'user' | null;
   token: string | null;
   walletAddress: string | null;
   isLoading: boolean;
   setToken: (token: string) => Promise<void>;
   setWalletAddress: (address: string) => void;
+  setRole: (role: 'admin' | 'user' | null) => void;
   getToken: () => Promise<string | null>;
   clearAuth: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
+  role: null,
   token: null,
   walletAddress: null,
   isLoading: true,
@@ -24,6 +27,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   setWalletAddress: (address: string) => {
     set({ walletAddress: address });
   },
+
+  setRole: (role) => set({ role }),
 
   getToken: async () => {
     try {
@@ -38,6 +43,6 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearAuth: async () => {
     await SecureStore.deleteItemAsync('amana_token');
-    set({ token: null, walletAddress: null });
+    set({ token: null, walletAddress: null, role: null });
   },
 }));

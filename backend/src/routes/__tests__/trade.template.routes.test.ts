@@ -1,156 +1,113 @@
-import express from 'express';
-import request from 'supertest';
-import { TradeTemplateNotFoundError } from '../../services/trade.template.service';
+import express from "express";
+import request from "supertest";
+import { Keypair } from "@stellar/stellar-sdk";
+import { TradeTemplateNotFoundError } from "../../services/trade.template.service";
+import { createTradeTemplateRouter } from "../trade.template.routes";
 
-jest.mock('../../middleware/auth', () => ({
-  authenticateToken: (req: any, _res: any, next: any) => {
-    if (req.headers.authorization === 'Bearer valid-token') {
-      req.user = { id: 'user-1', userId: 'user-1' };
-      return next();
+const mockSave = jest.fn();
+const mockList = jest.fn();
+const mockCreateTradeFromTemplate = jest.fn();
+
+jest.mock("../../middleware/auth.middleware", () => ({
+  authMiddleware: (req: any, res: any, next: any) => {
+    if (req.headers.authorization !== "Bearer valid-token") {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
     }
-    return next();
+    req.user = { walletAddress: "GTESTBUYER" };
+    next();
   },
 }));
 
-const mockSaveTemplate = jest.fn();
-const mockListTemplates = jest.fn();
-const mockCreateFromTemplate = jest.fn();
-
-jest.mock('../../services/trade.template.service', () => {
-  const actual = jest.requireActual('../../services/trade.template.service');
+jest.mock("../../services/trade.template.service", () => {
+  class MockTradeTemplateNotFoundError extends Error {}
   return {
-    ...actual,
-    tradeTemplateService: {
-      saveTemplate: (...args: any[]) => mockSaveTemplate(...args),
-      listTemplates: (...args: any[]) => mockListTemplates(...args),
-      createFromTemplate: (...args: any[]) => mockCreateFromTemplate(...args),
-    },
+    TradeTemplateNotFoundError: MockTradeTemplateNotFoundError,
+    TradeTemplateService: jest.fn().mockImplementation(() => ({
+      save: (...args: unknown[]) => mockSave(...args),
+      list: (...args: unknown[]) => mockList(...args),
+      createTradeFromTemplate: (...args: unknown[]) => mockCreateTradeFromTemplate(...args),
+    })),
   };
 });
-
-import tradeTemplateRoutes from '../trade.template.routes';
 
 function buildApp() {
   const app = express();
   app.use(express.json());
-  app.use('/api/trade-templates', tradeTemplateRoutes);
+  app.use("/api", createTradeTemplateRouter({} as never));
   return app;
 }
 
-describe('trade.template.routes', () => {
-  let app: express.Express;
+const validTemplate = () => ({
+  name: "Harvest contract",
+  sellerAddress: Keypair.random().publicKey(),
+  amountUsdc: "100.00",
+  buyerLossBps: 5000,
+  sellerLossBps: 5000,
+});
 
+describe("trade.template.routes", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    app = buildApp();
   });
 
-  describe('POST /api/trade-templates (save)', () => {
-    it('returns 401 when unauthenticated', async () => {
-      const res = await request(app)
-        .post('/api/trade-templates')
-        .send({ name: 'My Template', symbol: 'AAPL' });
-      expect(res.status).toBe(401);
-      expect(mockSaveTemplate).not.toHaveBeenCalled();
-    });
-
-    it('returns 400 for an invalid body', async () => {
-      const res = await request(app)
-        .post('/api/trade-templates')
-        .set('Authorization', 'Bearer valid-token')
-        .send({});
-      expect(res.status).toBe(400);
-      expect(mockSaveTemplate).not.toHaveBeenCalled();
-    });
-
-    it('returns 201 on the happy path', async () => {
-      const template = { id: 'tpl-1', name: 'My Template', symbol: 'AAPL' };
-      mockSaveTemplate.mockResolvedValue(template);
-
-      const res = await request(app)
-        .post('/api/trade-templates')
-        .set('Authorization', 'Bearer valid-token')
-        .send({ name: 'My Template', symbol: 'AAPL' });
-
-      expect(res.status).toBe(201);
-      expect(res.body).toEqual(template);
-      expect(mockSaveTemplate).toHaveBeenCalledTimes(1);
-    });
+  it("requires authentication before saving a template", async () => {
+    const response = await request(buildApp()).post("/api/templates").send(validTemplate());
+    expect(response.status).toBe(401);
+    expect(mockSave).not.toHaveBeenCalled();
   });
 
-  describe('GET /api/trade-templates (list)', () => {
-    it('returns 401 when unauthenticated', async () => {
-      const res = await request(app).get('/api/trade-templates');
-      expect(res.status).toBe(401);
-      expect(mockListTemplates).not.toHaveBeenCalled();
-    });
+  it("validates and saves a template", async () => {
+    const template = { id: 1, ...validTemplate() };
+    mockSave.mockResolvedValue(template);
+    const response = await request(buildApp())
+      .post("/api/templates")
+      .set("Authorization", "Bearer valid-token")
+      .send(validTemplate());
 
-    it('returns 200 with the list on the happy path', async () => {
-      const templates = [{ id: 'tpl-1', name: 'My Template', symbol: 'AAPL' }];
-      mockListTemplates.mockResolvedValue(templates);
-
-      const res = await request(app)
-        .get('/api/trade-templates')
-        .set('Authorization', 'Bearer valid-token');
-
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual(templates);
-      expect(mockListTemplates).toHaveBeenCalledTimes(1);
-    });
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({ template });
+    expect(mockSave).toHaveBeenCalledTimes(1);
   });
 
-  describe('POST /api/trade-templates/:templateId/create (create-from-template)', () => {
-    it('returns 401 when unauthenticated', async () => {
-      const res = await request(app)
-        .post('/api/trade-templates/tpl-1/create')
-        .send({ quantity: 10 });
-      expect(res.status).toBe(401);
-      expect(mockCreateFromTemplate).not.toHaveBeenCalled();
-    });
+  it("rejects invalid template input", async () => {
+    const response = await request(buildApp())
+      .post("/api/templates")
+      .set("Authorization", "Bearer valid-token")
+      .send({});
+    expect(response.status).toBe(400);
+    expect(mockSave).not.toHaveBeenCalled();
+  });
 
-    it('returns 400 for an invalid templateId param', async () => {
-      const res = await request(app)
-        .post('/api/trade-templates/not-a-valid-id/create')
-        .set('Authorization', 'Bearer valid-token')
-        .send({ quantity: 10 });
-      expect(res.status).toBe(400);
-      expect(mockCreateFromTemplate).not.toHaveBeenCalled();
-    });
+  it("lists only the authenticated user's templates", async () => {
+    const templates = [{ id: 1, name: "Harvest contract" }];
+    mockList.mockResolvedValue(templates);
+    const response = await request(buildApp())
+      .get("/api/templates")
+      .set("Authorization", "Bearer valid-token");
 
-    it('returns 400 for an invalid body', async () => {
-      const res = await request(app)
-        .post('/api/trade-templates/tpl-1/create')
-        .set('Authorization', 'Bearer valid-token')
-        .send({ quantity: 'not-a-number' });
-      expect(res.status).toBe(400);
-      expect(mockCreateFromTemplate).not.toHaveBeenCalled();
-    });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ templates });
+    expect(mockList).toHaveBeenCalledWith("GTESTBUYER", { page: 1, limit: 20 });
+  });
 
-    it('returns 404 when the template is not found', async () => {
-      mockCreateFromTemplate.mockRejectedValue(
-        new TradeTemplateNotFoundError('tpl-1')
-      );
+  it("creates a trade from an owned template", async () => {
+    const result = { tradeId: "trade-1", unsignedXdr: "unsigned-xdr", templateId: 1 };
+    mockCreateTradeFromTemplate.mockResolvedValue(result);
+    const response = await request(buildApp())
+      .post("/api/from-template/1")
+      .set("Authorization", "Bearer valid-token");
 
-      const res = await request(app)
-        .post('/api/trade-templates/tpl-1/create')
-        .set('Authorization', 'Bearer valid-token')
-        .send({ quantity: 10 });
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(result);
+    expect(mockCreateTradeFromTemplate).toHaveBeenCalledWith(1, "GTESTBUYER");
+  });
 
-      expect(res.status).toBe(404);
-    });
-
-    it('returns 201 on the happy path', async () => {
-      const trade = { id: 'trade-1', symbol: 'AAPL', quantity: 10 };
-      mockCreateFromTemplate.mockResolvedValue(trade);
-
-      const res = await request(app)
-        .post('/api/trade-templates/tpl-1/create')
-        .set('Authorization', 'Bearer valid-token')
-        .send({ quantity: 10 });
-
-      expect(res.status).toBe(201);
-      expect(res.body).toEqual(trade);
-      expect(mockCreateFromTemplate).toHaveBeenCalledTimes(1);
-    });
+  it("maps an absent template to 404", async () => {
+    mockCreateTradeFromTemplate.mockRejectedValue(new TradeTemplateNotFoundError());
+    const response = await request(buildApp())
+      .post("/api/from-template/999")
+      .set("Authorization", "Bearer valid-token");
+    expect(response.status).toBe(404);
   });
 });

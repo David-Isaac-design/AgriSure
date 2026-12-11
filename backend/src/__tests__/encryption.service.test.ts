@@ -14,7 +14,8 @@ describe("EncryptionService", () => {
 
   it("rejects tampered ciphertext", () => {
     const ciphertext = service.encrypt("Sensitive note content", "trade-123");
-    const tampered = ciphertext.slice(0, -1) + (ciphertext.at(-1) === "A" ? "B" : "A");
+    const finalTagNibble = Number.parseInt(ciphertext.slice(-1), 16);
+    const tampered = ciphertext.slice(0, -1) + (finalTagNibble ^ 1).toString(16);
 
     expect(() => service.decrypt(tampered, "trade-123")).toThrow();
   });

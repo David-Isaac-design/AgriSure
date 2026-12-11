@@ -71,7 +71,7 @@ export interface UseSearchResult<T extends SearchableTrade> {
   activeIndex: number;
   setActiveIndex: (index: number) => void;
   moveActive: (delta: number) => void;
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
 }
 
 export function useSearch<T extends SearchableTrade>({

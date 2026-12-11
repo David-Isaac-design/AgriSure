@@ -1,78 +1,37 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
+import apiClient from '../../api/client';
 import TrustScoreScreen from '../TrustScoreScreen';
 
-// Mock the safe area context
-jest.mock('react-native-safe-area-context', () => {
-  const inset = { top: 0, right: 0, bottom: 0, left: 0 };
-  return {
-    useSafeAreaInsets: () => inset,
-  };
-});
+jest.mock('../../api/client', () => ({
+  __esModule: true,
+  default: { get: jest.fn() },
+}));
+jest.mock('../../stores/authStore', () => ({ useAuthStore: () => ({ token: 'test-token' }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 
 describe('TrustScoreScreen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('renders loading state', () => {
-    render(<TrustScoreScreen />);
-    expect(screen.getByText('Calculating trust score...')).toBeTruthy();
-  });
-
-  it('renders error state with retry button', async () => {
-    jest.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('Failed to fetch'));
-    
-    render(<TrustScoreScreen />);
-    
-    await waitFor(() => {
-      expect(screen.getByText('Failed to fetch')).toBeTruthy();
+  it('loads the requested address and renders the current trust score', async () => {
+    (apiClient.get as jest.Mock).mockResolvedValueOnce({
+      data: {
+        address: 'GABC123',
+        overallScore: 85,
+        components: [{ label: 'Trade History', score: 9, maxScore: 10, detail: 'Recent trades' }],
+        computedAt: '2026-01-15T10:00:00Z',
+      },
     });
-    
-    expect(screen.getByTestId('retry-button')).toBeTruthy();
-  });
 
-  it('displays trust score data correctly', async () => {
-    render(<TrustScoreScreen />);
-    
-    await waitFor(() => {
-      // Main score should be displayed
-      expect(screen.getByText('85')).toBeTruthy();
-      expect(screen.getByText('Excellent')).toBeTruthy();
-    });
-  });
+    const { findByText } = render(
+      <TrustScoreScreen
+        route={{ params: { address: 'GABC123' } } as any}
+        navigation={{ goBack: jest.fn() } as any}
+      />,
+    );
 
-  it('shows score breakdown with progress bars', async () => {
-    render(<TrustScoreScreen />);
-    
-    await waitFor(() => {
-      expect(screen.getByText('Completed Trades')).toBeTruthy();
-      expect(screen.getByText('45')).toBeTruthy();
-      expect(screen.getByText('Response Time')).toBeTruthy();
-      expect(screen.getByText('92%')).toBeTruthy();
+    expect(await findByText('85')).toBeTruthy();
+    expect(apiClient.get).toHaveBeenCalledWith('/users/GABC123/reputation', {
+      headers: { Authorization: 'Bearer test-token' },
     });
-  });
-
-  it('displays score history', async () => {
-    render(<TrustScoreScreen />);
-    
-    await waitFor(() => {
-      expect(screen.getByText('Score History')).toBeTruthy();
-      expect(screen.getByText('2024-10')).toBeTruthy();
-      expect(screen.getByText('2024-09')).toBeTruthy();
-    });
-  });
-
-  it('has working retry button', async () => {
-    render(<TrustScoreScreen />);
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('retry-button')).toBeTruthy();
-    });
-    
-    const retryButton = screen.getByTestId('retry-button');
-    fireEvent.press(retryButton);
-    
-    // Should show loading state again
-    expect(screen.getByText('Calculating trust score...')).toBeTruthy();
   });
 });

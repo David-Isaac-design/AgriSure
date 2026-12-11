@@ -100,7 +100,10 @@ function TradeTimeline({ tradeId, token }: { tradeId: string; token: string | nu
       .get(`/trades/${tradeId}/timeline`, {
         headers: { Authorization: `Bearer ${token}` },
       })
-      .then((r) => setEvents(r.data?.events ?? r.data ?? []))
+      .then((r) => {
+        const payload = r.data?.events ?? r.data;
+        setEvents(Array.isArray(payload) ? payload : []);
+      })
       .catch(() => setEvents([]))
       .finally(() => setLoading(false));
   }, [tradeId, token]);
@@ -338,7 +341,10 @@ export default function TradeDetailScreen({ route, navigation }: Props) {
         <View style={{ width: 60 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        testID="trade-detail-scroll-view"
+        contentContainerStyle={styles.content}
+      >
         {/* Status card */}
         <View style={styles.statusCard}>
           <Text style={styles.tradeIdText}>#{currentTrade.tradeId.slice(0, 12)}…</Text>

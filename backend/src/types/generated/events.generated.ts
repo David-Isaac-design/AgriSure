@@ -12,9 +12,13 @@ export const EVENT_SCHEMA_VERSION = 1;
 export enum GeneratedEventType {
   Initialized = "Initialized",
   TradeCreated = "TradeCreated",
+  TradeAmendmentProposed = "TradeAmendmentProposed",
+  TradeAmendmentAccepted = "TradeAmendmentAccepted",
+  TradeAmendmentWithdrawn = "TradeAmendmentWithdrawn",
   TradeFunded = "TradeFunded",
   TradeCancelled = "TradeCancelled",
   TradeCancelledByBuyer = "TradeCancelledByBuyer",
+  TradeCancelledBySeller = "TradeCancelledBySeller",
   ContractUpgraded = "ContractUpgraded",
   DeliveryConfirmed = "DeliveryConfirmed",
   FundsReleased = "FundsReleased",
@@ -56,9 +60,13 @@ export enum GeneratedEventType {
 export const TOPIC_TO_EVENT_TYPE: Readonly<Record<string, GeneratedEventType>> = {
   "amana": GeneratedEventType.Initialized,
   "TRDCRT": GeneratedEventType.TradeCreated,
+  "AMDPRP": GeneratedEventType.TradeAmendmentProposed,
+  "AMDACC": GeneratedEventType.TradeAmendmentAccepted,
+  "AMDWDR": GeneratedEventType.TradeAmendmentWithdrawn,
   "TRDFND": GeneratedEventType.TradeFunded,
   "TRDCAN": GeneratedEventType.TradeCancelled,
   "TCNBYR": GeneratedEventType.TradeCancelledByBuyer,
+  "TCNBSL": GeneratedEventType.TradeCancelledBySeller,
   "UPGRAD": GeneratedEventType.ContractUpgraded,
   "DELCNF": GeneratedEventType.DeliveryConfirmed,
   "RELSD": GeneratedEventType.FundsReleased,
@@ -95,9 +103,13 @@ export const TOPIC_TO_EVENT_TYPE: Readonly<Record<string, GeneratedEventType>> =
 export const EVENT_TOPICS: Readonly<Record<GeneratedEventType, readonly string[]>> = {
   [GeneratedEventType.Initialized]: ["amana", "initialized"],
   [GeneratedEventType.TradeCreated]: ["TRDCRT"],
+  [GeneratedEventType.TradeAmendmentProposed]: ["AMDPRP"],
+  [GeneratedEventType.TradeAmendmentAccepted]: ["AMDACC"],
+  [GeneratedEventType.TradeAmendmentWithdrawn]: ["AMDWDR"],
   [GeneratedEventType.TradeFunded]: ["TRDFND"],
   [GeneratedEventType.TradeCancelled]: ["TRDCAN"],
   [GeneratedEventType.TradeCancelledByBuyer]: ["TCNBYR"],
+  [GeneratedEventType.TradeCancelledBySeller]: ["TCNBSL"],
   [GeneratedEventType.ContractUpgraded]: ["UPGRAD"],
   [GeneratedEventType.DeliveryConfirmed]: ["DELCNF"],
   [GeneratedEventType.FundsReleased]: ["RELSD"],
@@ -134,9 +146,13 @@ export const EVENT_TOPICS: Readonly<Record<GeneratedEventType, readonly string[]
 export const EVENT_FIELDS: Readonly<Record<GeneratedEventType, readonly string[]>> = {
   [GeneratedEventType.Initialized]: ["admin", "fee_bps", "timestamp"],
   [GeneratedEventType.TradeCreated]: ["trade_id", "buyer", "seller", "amount"],
+  [GeneratedEventType.TradeAmendmentProposed]: ["trade_id", "proposer", "amount", "buyer_loss_bps", "seller_loss_bps", "expires_at"],
+  [GeneratedEventType.TradeAmendmentAccepted]: ["trade_id", "acceptor", "amount", "buyer_loss_bps", "seller_loss_bps", "expires_at"],
+  [GeneratedEventType.TradeAmendmentWithdrawn]: ["trade_id", "caller"],
   [GeneratedEventType.TradeFunded]: ["trade_id", "amount"],
   [GeneratedEventType.TradeCancelled]: ["trade_id", "refund_amount", "caller", "timestamp"],
   [GeneratedEventType.TradeCancelledByBuyer]: ["trade_id", "buyer"],
+  [GeneratedEventType.TradeCancelledBySeller]: ["trade_id", "seller"],
   [GeneratedEventType.ContractUpgraded]: ["admin", "new_wasm_hash"],
   [GeneratedEventType.DeliveryConfirmed]: ["trade_id", "delivered_at"],
   [GeneratedEventType.FundsReleased]: ["trade_id", "seller_amount", "fee_amount"],
@@ -184,6 +200,32 @@ export interface TradeCreatedPayload {
   amount: bigint;
 }
 
+/** Payload of the `AMDPRP` event. */
+export interface TradeAmendmentProposedPayload {
+  trade_id: bigint;
+  proposer: string;
+  amount: bigint;
+  buyer_loss_bps: number;
+  seller_loss_bps: number;
+  expires_at: bigint | null;
+}
+
+/** Payload of the `AMDACC` event. */
+export interface TradeAmendmentAcceptedPayload {
+  trade_id: bigint;
+  acceptor: string;
+  amount: bigint;
+  buyer_loss_bps: number;
+  seller_loss_bps: number;
+  expires_at: bigint | null;
+}
+
+/** Payload of the `AMDWDR` event. */
+export interface TradeAmendmentWithdrawnPayload {
+  trade_id: bigint;
+  caller: string;
+}
+
 /** Payload of the `TRDFND` event. */
 export interface TradeFundedPayload {
   trade_id: bigint;
@@ -202,6 +244,12 @@ export interface TradeCancelledPayload {
 export interface TradeCancelledByBuyerPayload {
   trade_id: bigint;
   buyer: string;
+}
+
+/** Payload of the `TCNBSL` event. */
+export interface TradeCancelledBySellerPayload {
+  trade_id: bigint;
+  seller: string;
 }
 
 /** Payload of the `UPGRAD` event. */
@@ -450,9 +498,13 @@ export interface PartialDeliverySettledPayload {
 export interface EventPayloadMap {
   [GeneratedEventType.Initialized]: InitializedPayload;
   [GeneratedEventType.TradeCreated]: TradeCreatedPayload;
+  [GeneratedEventType.TradeAmendmentProposed]: TradeAmendmentProposedPayload;
+  [GeneratedEventType.TradeAmendmentAccepted]: TradeAmendmentAcceptedPayload;
+  [GeneratedEventType.TradeAmendmentWithdrawn]: TradeAmendmentWithdrawnPayload;
   [GeneratedEventType.TradeFunded]: TradeFundedPayload;
   [GeneratedEventType.TradeCancelled]: TradeCancelledPayload;
   [GeneratedEventType.TradeCancelledByBuyer]: TradeCancelledByBuyerPayload;
+  [GeneratedEventType.TradeCancelledBySeller]: TradeCancelledBySellerPayload;
   [GeneratedEventType.ContractUpgraded]: ContractUpgradedPayload;
   [GeneratedEventType.DeliveryConfirmed]: DeliveryConfirmedPayload;
   [GeneratedEventType.FundsReleased]: FundsReleasedPayload;
@@ -490,6 +542,7 @@ export const EVENT_TO_TRADE_STATUS: Readonly<Partial<Record<GeneratedEventType, 
   [GeneratedEventType.TradeCreated]: "CREATED",
   [GeneratedEventType.TradeFunded]: "FUNDED",
   [GeneratedEventType.TradeCancelled]: "CANCELLED",
+  [GeneratedEventType.TradeCancelledBySeller]: "CANCELLED",
   [GeneratedEventType.DeliveryConfirmed]: "DELIVERED",
   [GeneratedEventType.FundsReleased]: "COMPLETED",
   [GeneratedEventType.DisputeResolved]: "COMPLETED",

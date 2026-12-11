@@ -72,3 +72,12 @@ describe("LegalDisclaimerModal", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
+
+
+it('displays basis points as percentages and proportional amounts', () => {
+  render(<LegalDisclaimerModal isOpen lossRatio={{ buyer: 2500, seller: 7500 }} tradeValueCngn="1000" onAccept={jest.fn()} onDecline={jest.fn()} />);
+  expect(screen.getByText('25%')).toBeInTheDocument();
+  expect(screen.getByText('75%')).toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toHaveTextContent('250.00 cNGN');
+  expect(screen.getByRole('dialog')).toHaveTextContent('750.00 cNGN');
+});

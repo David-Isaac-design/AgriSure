@@ -1,0 +1,3801 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "created_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "delivered_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "Optional Unix timestamp (seconds) after which either party may claim an\\nauto-refund via `claim_expiry_refund()`. `None` means no deadline.",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "funded_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type": {
+            "udt": {
+              "name": "TradeStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "token",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "updated_at",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "TradeV0"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "actor",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "data",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "event_type",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "TradeEvent"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Created"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Funded"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Delivered"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Completed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Disputed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Cancelled"
+          }
+        }
+      ],
+      "doc": "",
+      "lib": "",
+      "name": "TradeStatus"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A single mediator's weighted vote on a disputed trade (#195).",
+      "fields": [
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "IPFS CID or hash of the mediator's written rationale. Required, so every\\nvote in the audit trail is accountable to a stated reason.",
+          "name": "rationale_hash",
+          "type": "string"
+        },
+        {
+          "doc": "The outcome this mediator voted for, in basis points to the seller.",
+          "name": "seller_gets_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "voted_at",
+          "type": "u64"
+        },
+        {
+          "doc": "The mediator's weight at the time of voting.",
+          "name": "weight",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "MediatorVote"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Admin-configurable mediator quorum policy for high-value disputes (#195).\\n\\nResolving a large escrow on one mediator's signature concentrates both trust\\nand bribery risk on exactly the trades where the stakes are highest. Above\\n`value_threshold` the contract instead collects weighted votes and resolves\\nonly when enough weight backs a single outcome.\\n\\nDisabled by default: `enabled == false` leaves every dispute on the existing\\nsingle-mediator path, so enabling quorum is a deliberate governance action\\nrather than a silent change in how deployed trades resolve.",
+      "fields": [
+        {
+          "doc": "When false, `resolve_dispute()` handles every dispute regardless of value.",
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "doc": "Minimum weight that must have voted for fallback resolution to proceed.",
+          "name": "fallback_min_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "Total vote weight that must back one outcome to resolve (the \"N\").",
+          "name": "required_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "Escrow value at or above which quorum is required.",
+          "name": "value_threshold",
+          "type": "i128"
+        },
+        {
+          "doc": "Seconds from the first vote until fallback resolution becomes available.",
+          "name": "vote_window_secs",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "QuorumConfig"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Persistent record of a dispute created by `initiate_dispute()`.",
+      "fields": [
+        {
+          "doc": "Ledger timestamp when the dispute was raised.",
+          "name": "disputed_at",
+          "type": "u64"
+        },
+        {
+          "doc": "Address of the party (buyer or seller) who initiated the dispute.",
+          "name": "initiator",
+          "type": "address"
+        },
+        {
+          "doc": "IPFS CID or descriptive hash of the dispute grounds, supplied at initiation.",
+          "name": "reason_hash",
+          "type": "string"
+        }
+      ],
+      "lib": "",
+      "name": "DisputeRecord"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Enough weight backed one outcome within the window.",
+            "name": "Quorum"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The window closed without quorum; the plurality outcome was applied.",
+            "name": "Fallback"
+          }
+        }
+      ],
+      "doc": "How a quorum dispute was ultimately decided (#195).",
+      "lib": "",
+      "name": "QuorumOutcome"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Record of a single piece of evidence submitted during a dispute.\\nMultiple evidence records can be submitted by any party or mediator.",
+      "fields": [
+        {
+          "doc": "Optional IPFS CID or hash describing the evidence.",
+          "name": "description_hash",
+          "type": "string"
+        },
+        {
+          "doc": "IPFS CID or hash pointing to the evidence content.",
+          "name": "ipfs_hash",
+          "type": "string"
+        },
+        {
+          "doc": "Ledger timestamp when this evidence was submitted.",
+          "name": "submitted_at",
+          "type": "u64"
+        },
+        {
+          "doc": "Address of the party or mediator who submitted this evidence.",
+          "name": "submitter",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "EvidenceRecord"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Admin-configurable caps on deadline extensions (#194).\\n\\nBoth limits apply together \\xe2\\x80\\x94 an extension must satisfy the count cap *and*\\nthe lifetime cap. Stored under `DataKey::ExtensionPolicy`; when absent the\\ncontract falls back to [`DEFAULT_MAX_DEADLINE_EXTENSIONS`] and\\n[`DEFAULT_MAX_TOTAL_EXTENSION_SECS`], so trades created before this policy\\nexisted are governed by the defaults rather than being uncapped.",
+      "fields": [
+        {
+          "doc": "Maximum number of extensions permitted per trade.",
+          "name": "max_extensions",
+          "type": "u32"
+        },
+        {
+          "doc": "Maximum total seconds a deadline may move past its original value.",
+          "name": "max_total_extension_secs",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "ExtensionPolicy"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "The remaining extension budget for one trade \\xe2\\x80\\x94 the read model behind the\\n\"final extension\" warning surfaced to both parties (#194).",
+      "fields": [
+        {
+          "doc": "",
+          "name": "extended_by_secs",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "extension_secs_remaining",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "extensions_remaining",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "extensions_used",
+          "type": "u32"
+        },
+        {
+          "doc": "True when no further extension is possible under either cap.",
+          "name": "is_exhausted",
+          "type": "bool"
+        },
+        {
+          "doc": "True when one extension remains \\xe2\\x80\\x94 the caller should warn before use.",
+          "name": "is_final_extension",
+          "type": "bool"
+        },
+        {
+          "doc": "`None` when the trade has no deadline, and so nothing to extend.",
+          "name": "original_deadline",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "ExtensionStatus"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "cancelled",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "name": "execute_after",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "executed",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "operation_type",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "payload",
+          "type": {
+            "udt": {
+              "name": "TimelockOpPayload"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "queued_at",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "QueuedOperation"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "On-chain release sequence state for a trade.\\nKept separate from `Trade` so existing trade storage layout remains stable.",
+      "fields": [
+        {
+          "doc": "",
+          "name": "cancelled_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "created_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "delivered_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "disputed_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "Set when `claim_expiry_refund()` successfully refunds an expired trade.",
+          "name": "expired_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "funded_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "manifest_submitted_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "released_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "resolved_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "ReleaseSequence"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Record of a video proof submitted for a trade.\\nOnly one video proof is allowed per trade (stored under DataKey::VideoProof).",
+      "fields": [
+        {
+          "doc": "IPFS CID of the video content.",
+          "name": "ipfs_cid",
+          "type": "string"
+        },
+        {
+          "doc": "Ledger timestamp when the proof was submitted.",
+          "name": "submitted_at",
+          "type": "u64"
+        },
+        {
+          "doc": "Address of the party who submitted the video proof.",
+          "name": "submitter",
+          "type": "address"
+        }
+      ],
+      "lib": "",
+      "name": "VideoProofRecord"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "cases": [
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Clawback",
+            "type": [
+              {
+                "udt": {
+                  "name": "TimelockClawbackOp"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tuple_v0": {
+            "doc": "",
+            "name": "Upgrade",
+            "type": [
+              {
+                "udt": {
+                  "name": "TimelockUpgradeOp"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "doc": "",
+      "lib": "",
+      "name": "TimelockOpPayload"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "lib": "",
+      "name": "TimelockUpgradeOp"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "fields": [
+        {
+          "doc": "",
+          "name": "clawback_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "TimelockClawbackOp"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Pending mutually agreed changes to a trade's terms before it is funded.",
+      "fields": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "proposer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        }
+      ],
+      "lib": "",
+      "name": "PendingTradeAmendment"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "Hash-only delivery manifest payload anchored on-chain.",
+      "fields": [
+        {
+          "doc": "",
+          "name": "driver_id_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "driver_name_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "submitted_at",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "DeliveryManifestRecord"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "A buyer's pending partial-delivery proposal awaiting seller acceptance (#349).\\nStored under `DataKey::PartialDelivery(trade_id)` and removed once the\\nproposal is settled or escalated to a dispute.",
+      "fields": [
+        {
+          "doc": "Last timestamp at which the seller may accept. After this either party\\nmay escalate the proposal to a dispute.",
+          "name": "accept_by",
+          "type": "u64"
+        },
+        {
+          "doc": "Share of the shipment that arrived, in basis points (0\\xe2\\x80\\x9310_000).",
+          "name": "delivered_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "proposed_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "lib": "",
+      "name": "PartialDeliveryProposal"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "cases": [
+        {
+          "doc": "`get_trades` was called with more than `MAX_TRADE_BATCH` ids (#351).",
+          "name": "BatchTooLarge",
+          "value": 1
+        }
+      ],
+      "doc": "Typed errors raised via `panic_with_error!`. Clients decode these as\\n`Error(Contract, #code)`, so codes are append-only and never reused.",
+      "lib": "",
+      "name": "EscrowError"
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "InitializedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "fee_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "amana",
+        "initialized"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TradeFundedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "TRDFND"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TradeCreatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "TRDCRT"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a trade's expiry deadline is reached and a refund is claimed.",
+      "lib": "",
+      "name": "TradeExpiredEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "refund_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "TRDEXP"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin withdraws accrued platform fees from the contract.",
+      "lib": "",
+      "name": "FeesWithdrawnEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "destination",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "FEEWTH"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "FundsReleasedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "fee_amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "RELSD"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a mediator address is added to the registry by the admin.",
+      "lib": "",
+      "name": "MediatorAddedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "mediator",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "MEDADD"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin updates the platform fee rate.",
+      "lib": "",
+      "name": "FeeRateUpdatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "old_fee_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_fee_bps",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "FEEUPD"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TradeCancelledEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "refund_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "TRDCAN"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a mediator resolves a dispute.\\n\\n# Math Example (total = 10_000, seller_payout_bps = 7_000, fee_bps = 100):\\nseller_raw   = 10_000 * 7_000 / 10_000 = 7_000\\nfee          =  7_000 *   100 / 10_000 =    70\\nseller_net   =  7_000 -    70          = 6_930\\nbuyer_refund = 10_000 -  7_000         = 3_000",
+      "lib": "",
+      "name": "DisputeResolvedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_payout",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer_refund",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "mediator",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "DISRES"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted for every vote cast on a quorum dispute (#195).\\n\\nOne event per vote, carrying that mediator's rationale hash, so the audit\\ntrail records who voted for what and on what stated grounds \\xe2\\x80\\x94 including the\\nvotes that did not prevail.",
+      "lib": "",
+      "name": "DisputeVoteCastEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_gets_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "rationale_hash",
+          "type": "string"
+        },
+        {
+          "doc": "Weight backing this mediator's chosen outcome after the vote lands.",
+          "location": "data",
+          "name": "outcome_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "Weight still needed for that outcome to reach quorum. Zero once met.",
+          "location": "data",
+          "name": "weight_to_quorum",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "voted_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "DVOTE"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a mediator address is removed from the registry by the admin.",
+      "lib": "",
+      "name": "MediatorRemovedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "mediator",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "MEDREM"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin performs a partial or full clawback on an escrowed trade.\\n\\nA clawback recovers `clawback_amount` from the escrow, crediting it to `destination`.\\nThe remaining funds (`trade_amount - clawback_amount`) stay in escrow under the same\\ntrade and may be released or refunded through normal channels. A clawback that leaves\\nzero funds in escrow also transitions the trade to `Cancelled`.\\n\\n# Schema versioning\\nThis event includes `schema_version` so downstream listeners can detect structural\\nadditions in future releases.  See [`EVENT_SCHEMA_VERSION`] and\\n`docs/event-schema-migration-plan.md` for the versioning policy.\\n\\n# Safety\\n- Only the admin may call `admin_clawback`.\\n- `clawback_amount` must be \\xe2\\x89\\xa4 the currently escrowed `trade.amount`.\\n- The trade must be in `Funded` or `Disputed` status.",
+      "lib": "",
+      "name": "ClawbackExecutedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "clawback_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "remaining_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "destination",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "CLWBCK"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "ContractUpgradedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_wasm_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "prefix_topics": [
+        "UPGRAD"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "ContractUpgradeQueued",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "operation_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_wasm_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "queued_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "execute_after",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "UPGQUE"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when both parties agree to extend the delivery deadline.",
+      "lib": "",
+      "name": "DeadlineExtendedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "old_deadline",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "new_deadline",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "DEDEXT"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a buyer or seller formally initiates a dispute.\\n`reason_hash` is an IPFS CID or human-readable string hash describing the\\ngrounds for the dispute, recorded immutably on-chain.",
+      "lib": "",
+      "name": "DisputeInitiatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "initiator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "reason_hash",
+          "type": "string"
+        }
+      ],
+      "prefix_topics": [
+        "DISINI"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "DeliveryConfirmedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delivered_at",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "DELCNF"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a party submits evidence during a live dispute.",
+      "lib": "",
+      "name": "EvidenceSubmittedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "submitter",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "evidence_hash",
+          "type": "bytes"
+        }
+      ],
+      "prefix_topics": [
+        "EVDSUB"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when seller submits hashed delivery manifest fields.",
+      "lib": "",
+      "name": "ManifestSubmittedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "driver_name_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "driver_id_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "MNFST"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TimelockOperationQueued",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "operation_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "operation_type",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "queued_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "execute_after",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "admin",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "TLKQUE"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a path payment is executed to convert source token to cNGN.",
+      "lib": "",
+      "name": "PathPaymentExecutedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "source_token",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "source_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "dest_token",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "dest_amount",
+          "type": "i128"
+        }
+      ],
+      "prefix_topics": [
+        "PTHPAY"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin changes the quorum policy (#195).",
+      "lib": "",
+      "name": "QuorumConfigUpdatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "value_threshold",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "required_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "vote_window_secs",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "fallback_min_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "QURCFG"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a video proof is submitted for a trade.",
+      "lib": "",
+      "name": "VideoProofSubmittedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "submitter",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "ipfs_cid",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "VIDPRF"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a buyer initiates a path payment deposit.",
+      "lib": "",
+      "name": "PathPaymentInitiatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "source_token",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "source_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "dest_min",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "path",
+          "type": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "prefix_topics": [
+        "PTHINT"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TimelockOperationExecuted",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "operation_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "executed_at",
+          "type": "u64"
+        }
+      ],
+      "prefix_topics": [
+        "TLKEXE"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a quorum dispute reaches a decision (#195).\\n\\n`DisputeResolvedEvent` still fires alongside this one with the payout\\nfigures, so listeners that only track settlement need no change.",
+      "lib": "",
+      "name": "DisputeQuorumResolvedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_gets_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "Whether quorum was reached or the deadline fallback applied.",
+          "location": "data",
+          "name": "outcome",
+          "type": {
+            "udt": {
+              "name": "QuorumOutcome"
+            }
+          }
+        },
+        {
+          "doc": "Weight backing the winning outcome.",
+          "location": "data",
+          "name": "winning_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "Total weight cast across all outcomes.",
+          "location": "data",
+          "name": "total_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "vote_count",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "DQURES"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin changes a mediator's vote weight (#195).",
+      "lib": "",
+      "name": "MediatorWeightUpdatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "MEDWGT"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TimelockOperationCancelled",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "operation_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "cancelled_at",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "admin",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "TLKCAN"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "",
+      "lib": "",
+      "name": "TradeCancelledByBuyerEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "TCNBYR"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the admin changes the extension policy (#194).",
+      "lib": "",
+      "name": "ExtensionPolicyUpdatedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "max_extensions",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "max_total_extension_secs",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "EXTPOL"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a partial delivery is settled pro-rata.\\n\\n`seller_amount + buyer_refund + fee_amount` always equals the escrowed\\nbalance; `fee_amount` is charged on the delivered portion only.",
+      "lib": "",
+      "name": "PartialDeliverySettledEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delivered_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delivered_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "undelivered_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer_refund",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "fee_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "PARTDL"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted after the counter-party accepts a proposed amendment.",
+      "lib": "",
+      "name": "TradeAmendmentAcceptedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "acceptor",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        }
+      ],
+      "prefix_topics": [
+        "AMDACC"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a buyer or seller proposes updated terms before funding.",
+      "lib": "",
+      "name": "TradeAmendmentProposedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "proposer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        }
+      ],
+      "prefix_topics": [
+        "AMDPRP"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when a seller cancels a trade before it is funded.",
+      "lib": "",
+      "name": "TradeCancelledBySellerEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "seller",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "TCNBSL"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted alongside `DeadlineExtendedEvent`, reporting how much of the\\nextension budget the trade has left (#194).\\n\\nThis is a separate event rather than extra fields on `DeadlineExtendedEvent`\\ndeliberately: the v1 event shapes are locked by `event_schema_tests.rs` and\\nconsumed by deployed listeners, and the schema policy on\\n[`EVENT_SCHEMA_VERSION`] admits new event types without disturbing existing\\nones. Listeners that want the budget subscribe to `DEDBGT`; listeners that\\ndo not are unaffected.",
+      "lib": "",
+      "name": "DeadlineExtensionBudgetEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "Extensions applied so far, including the one just applied.",
+          "location": "data",
+          "name": "extensions_used",
+          "type": "u32"
+        },
+        {
+          "doc": "Extensions still permitted. Zero means this was the final extension.",
+          "location": "data",
+          "name": "extensions_remaining",
+          "type": "u32"
+        },
+        {
+          "doc": "The trade's first deadline, which the lifetime cap is measured from.",
+          "location": "data",
+          "name": "original_deadline",
+          "type": "u64"
+        },
+        {
+          "doc": "Seconds the deadline has moved past `original_deadline` in total.",
+          "location": "data",
+          "name": "extended_by_secs",
+          "type": "u64"
+        },
+        {
+          "doc": "Seconds of extension still available under the lifetime cap.",
+          "location": "data",
+          "name": "extension_secs_remaining",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "DEDBGT"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when the buyer proposes settling a trade as a partial delivery.",
+      "lib": "",
+      "name": "PartialDeliveryProposedEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "delivered_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "accept_by",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "schema_version",
+          "type": "u32"
+        }
+      ],
+      "prefix_topics": [
+        "PDPROP"
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "data_format": "map",
+      "doc": "Emitted when either party withdraws or rejects a pending amendment.",
+      "lib": "",
+      "name": "TradeAmendmentWithdrawnEvent",
+      "params": [
+        {
+          "doc": "",
+          "location": "data",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "location": "data",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "prefix_topics": [
+        "AMDWDR"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The pending partial-delivery proposal for a trade, if any. Returns\\n`None` once the proposal has been settled or escalated, or when the\\ntrade has since left `Funded` status by another path.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_partial_delivery",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PartialDeliveryProposal"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Seller accepts the buyer's pending partial-delivery proposal and the\\nescrow is settled pro-rata. Emits `PARTDL` with every amount moved.\\n\\nReverts if:\\n- The contract is paused.\\n- The trade is not in `Funded` status.\\n- No partial delivery is pending.\\n- The acceptance window has closed (escalate instead).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "accept_partial_delivery",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Buyer reports that only `delivered_bps` of the shipment arrived and\\nproposes a pro-rata settlement. The seller then has\\n[`PARTIAL_DELIVERY_ACCEPT_WINDOW_SECS`] to accept it.\\n\\nReverts if:\\n- The contract is paused.\\n- The trade is not in `Funded` status.\\n- `delivered_bps` exceeds 10_000.\\n- A partial delivery is already pending for the trade.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "delivered_bps",
+          "type": "u32"
+        }
+      ],
+      "name": "confirm_partial_delivery",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Escalate a pending partial-delivery proposal to a regular dispute.\\n\\nThe seller may call this at any time to reject the proposal; the buyer\\nmay call it once the acceptance window has closed without a response.\\nThe trade moves to `Disputed` exactly as `initiate_dispute` would, with\\n[`PARTIAL_DELIVERY_DISPUTE_REASON`] as the recorded reason.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "escalate_partial_delivery",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the current platform fee in basis points.",
+      "inputs": [],
+      "name": "get_fee_bps",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraw accrued platform fees from the contract to `destination`.\\nOnly the admin may call this. Reverts if `amount` is zero or exceeds\\nthe currently accrued fees. Emits `FeesWithdrawn`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type": "address"
+        }
+      ],
+      "name": "withdraw_fees",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Update the platform fee rate. Admin only.\\n`new_fee_bps` must be within [`MIN_FEE_BPS`, `MAX_FEE_BPS`].\\nEmits `FeeRateUpdated(old, new)`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_fee_bps",
+          "type": "u32"
+        }
+      ],
+      "name": "update_fee_bps",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the total accrued platform fees that remain unwithdrawn.",
+      "inputs": [],
+      "name": "get_accrued_fees",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Pauses all state-changing contract operations. Caller must be a guardian.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "name": "pause",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Unpauses the contract. Caller must be a guardian.\\nA timelock is not enforced here \\xe2\\x80\\x94 the admin may also unpause via admin key\\nto recover from an accidental freeze; the incident runbook covers both paths.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "name": "unpause",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the admin address.",
+      "inputs": [],
+      "name": "get_admin",
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true when the contract is currently paused.",
+      "inputs": [],
+      "name": "is_paused",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "cngn_contract",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "treasury",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "fee_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "source_token",
+          "type": "address"
+        }
+      ],
+      "name": "initialize",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Registers an asset contract address as allowed for escrow operations.\\n`decimals` controls fixed-point display for downstream clients.\\nAdmin only.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "decimals",
+          "type": "u32"
+        }
+      ],
+      "name": "allow_asset",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true when the given address is a registered guardian.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "address",
+          "type": "address"
+        }
+      ],
+      "name": "is_guardian",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns `true` if `address` is currently in the approved mediator registry.\\nRead-only; callable by anyone.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "address",
+          "type": "address"
+        }
+      ],
+      "name": "is_mediator",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Registers an address as an authorized guardian.\\nOnly the contract admin may call this.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "name": "add_guardian",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Add `mediator_address` to the approved mediator registry.\\nAdmin only. Emits `MediatorAdded`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "mediator_address",
+          "type": "address"
+        }
+      ],
+      "name": "add_mediator",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the treasury address.",
+      "inputs": [],
+      "name": "get_treasury",
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Register a single legacy mediator address. Only the admin may call this.\\nFor multi-mediator support, prefer `add_mediator()`.\\nEmits `MediatorAdded` so governance indexers see every registration path.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        }
+      ],
+      "name": "set_mediator",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "new_wasm_hash",
+          "type": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "name": "queue_upgrade",
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Perform a partial (or full) admin clawback on an escrowed trade.\\n\\nThe admin may call this any number of times as long as funds remain in\\nescrow. Each call reduces `trade.amount` by `clawback_amount` and\\ntransfers that amount to `destination`. When the remaining balance\\nreaches zero the trade is transitioned to `Cancelled`.\\n\\n# Safety invariants\\n- Trade must be in `Funded` or `Disputed` status.\\n- `clawback_amount` must be `> 0` (panics with [`clawback_errors::INVALID_AMOUNT`] /\\n`CLAWBACK_INVALID_AMOUNT` for zero or negative amounts).\\n- `clawback_amount` must be \\xe2\\x89\\xa4 remaining `trade.amount` (no over-clawback).\\n- Cumulative `ClawbackTotal` is updated on every call for auditability.\\n\\n# Access control (Issue #105 audit)\\nThe admin address is read directly from instance storage \\xe2\\x80\\x94 never taken\\nas a caller-supplied argument \\xe2\\x80\\x94 so it cannot be spoofed. `require_auth()`\\nis invoked on that stored address before any state is read or mutated,\\nso an unauthorized caller cannot reach the storage/transfer logic below\\neven und",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "clawback_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type": "address"
+        }
+      ],
+      "name": "admin_clawback",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes an asset from the allowlist. Admin only.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        }
+      ],
+      "name": "disallow_asset",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "clawback_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "destination",
+          "type": "address"
+        }
+      ],
+      "name": "queue_clawback",
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type": "u64"
+        }
+      ],
+      "name": "execute_upgrade",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Removes a guardian. Admin only.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "guardian",
+          "type": "address"
+        }
+      ],
+      "name": "remove_guardian",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Remove `mediator_address` from the approved mediator registry.\\nAlso clears the legacy single-mediator slot if it holds the same address,\\nensuring revocation is complete regardless of which registration path was used.\\nAdmin only. Emits `MediatorRemoved`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "mediator_address",
+          "type": "address"
+        }
+      ],
+      "name": "remove_mediator",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type": "u64"
+        }
+      ],
+      "name": "execute_clawback",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [],
+      "name": "get_source_token",
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns true when the given asset contract address is on the allowlist.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        }
+      ],
+      "name": "is_asset_allowed",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the decimal precision stored for an allowed asset.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        }
+      ],
+      "name": "get_asset_decimals",
+      "outputs": [
+        {
+          "option": {
+            "value_type": "u32"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the amount released from a given trade. A clawback reduces\\n`trade.amount` before release, so the completed trade's stored amount\\nis already the amount that was eligible to claim.\\nReturns 0 if the trade has not completed or no funds have been released.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_claimed_amount",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the cumulative amount clawed back from a given trade by the admin.\\nReturns 0 if no clawback has been performed on this trade.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_clawback_total",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the persistent storage schema version of this contract instance.\\n\\nInstances initialized before schema versioning existed have no stored\\nvalue and report `LEGACY_SCHEMA_VERSION`, so upgrades can branch on this\\nnumber to decide whether a migration is required. Read-only.",
+      "inputs": [],
+      "name": "get_schema_version",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the token contract address (formerly cngn_contract).",
+      "inputs": [],
+      "name": "get_token_contract",
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether `admin_clawback` is currently enabled. Defaults to `true` when\\nunset so upgrading existing deployments preserves current behavior;\\ncall `set_clawback_enabled(false)` to opt into a staged rollout.",
+      "inputs": [],
+      "name": "is_clawback_enabled",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the configured maximum trade amount.\\nReturns the admin-configured value or falls back to MAX_TRADE_VALUE.",
+      "inputs": [],
+      "name": "get_max_trade_amount",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Get the minimum accepted trade amount for `asset`.\\nReturns `DEFAULT_MIN_TRADE_AMOUNT` until the admin configures a value.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        }
+      ],
+      "name": "get_min_trade_amount",
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_queued_operation",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "QueuedOperation"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Deployment-time enablement switch for `admin_clawback` (Issue #113).\\nAdmin-only. Lets a rollout stage or freeze the clawback feature without\\na contract upgrade.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type": "bool"
+        }
+      ],
+      "name": "set_clawback_enabled",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the maximum trade amount. Admin only.\\nThis configurable limit replaces the hardcoded MAX_TRADE_VALUE.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_amount",
+          "type": "i128"
+        }
+      ],
+      "name": "set_max_trade_amount",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set the minimum accepted trade amount for `asset`. Admin only.\\nThe minimum must be positive and cannot exceed the global trade ceiling.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "asset",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "min_amount",
+          "type": "i128"
+        }
+      ],
+      "name": "set_min_trade_amount",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return accounting summary for a trade stream: original amount, claimed, and clawed back.\\nReturns a tuple of (original_amount, claimed_amount, clawback_total).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_stream_accounting",
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "i128",
+              "i128",
+              "i128"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "operation_id",
+          "type": "u64"
+        }
+      ],
+      "name": "cancel_queued_operation",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Unilaterally refund a funded or delivered trade.\\n\\nOnly the seller may call this. It transitions the trade to `Cancelled`\\nand returns the full escrowed amount to the buyer. This is useful when\\nthe seller cannot fulfill the order or chooses to return funds after\\na delivery issue without requiring a formal dispute.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "refund",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "deposit",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_trade",
+      "outputs": [
+        {
+          "udt": {
+            "name": "Trade"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Batch variant of [`get_trade`](Self::get_trade) (#351).\\n\\nReturns one entry per requested id, in input order: `Some(trade)` when\\nthe id exists and `None` when it does not, so a dashboard can render a\\nwhole page from a single simulation instead of N round-trips. Unknown\\nids never panic. Duplicate ids are returned once per occurrence.\\n\\nPanics with [`EscrowError::BatchTooLarge`] when more than\\n[`MAX_TRADE_BATCH`] ids are supplied.\\n\\nFootprint: one persistent read per id, no writes and no instance-TTL\\nbump \\xe2\\x80\\x94 see `docs/gas-estimation.md` for the measured cost.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "ids",
+          "type": {
+            "vec": {
+              "element_type": "u64"
+            }
+          }
+        }
+      ],
+      "name": "get_trades",
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "option": {
+                "value_type": {
+                  "udt": {
+                    "name": "Trade"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Lock funds into escrow - alternative entry point that emits TradeFundedEvent\\nfor real-time backend reactions. This is separate from deposit() to allow\\nthe backend to track funding status via events.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "lock_funds",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cancel a trade or perform an admin clawback.\\n\\nIf the trade is in `Created` status, the buyer, seller, or admin can cancel without moving funds.\\nIf the trade is in `Funded` status:\\n- If called by the `admin`, it acts as an immediate unilateral clawback/refund of escrowed funds to the buyer.\\n- If called by buyer or seller, both parties must submit cancellation requests before funds are returned to the buyer.\\n\\n# Cost Drivers for Admin Clawback (Funded status)\\n- Storage read for `Trade` record and `Admin` address instance storage.\\n- Auth verification for `caller` (`admin.require_auth()`).\\n- Token transfer (`token::Client::transfer`) from contract address back to buyer address.\\n- Persistent storage write to update `TradeStatus::Cancelled` and `updated_at`.\\n- Persistent storage write for `ReleaseSequence` tracking (`cancelled_at`).\\n- Contract event publication (`TradeCancelledEvent`).\\n- Instance storage TTL extension (`bump_instance_ttl`).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "cancel_trade",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        }
+      ],
+      "name": "create_trade",
+      "outputs": [
+        "u64"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fetch manifest record for a trade, if present.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_manifest",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "DeliveryManifestRecord"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "release_funds",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allow the buyer to cancel a trade before funds are deposited.\\n\\nThis is intentionally narrower than `cancel_trade`: only the buyer may\\ncall it and only while the trade is still `Created`.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "cancel_by_buyer",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allow both the buyer and seller to mutually agree to extend the delivery\\ndeadline on a funded trade. The caller is the buyer (who triggers the\\nextension), and the contract also requires the seller's authorization.\\n\\nBoth caps in [`ExtensionPolicy`] are enforced here, at the contract\\nlayer, because this is the only authoritative one: the backend mirror in\\n`tradeDeadline.service.ts` can be bypassed by calling the contract\\ndirectly (#194).\\n\\nReverts if:\\n- The trade is not in `Funded` status.\\n- The current ledger timestamp is at or past the existing deadline.\\n- The new deadline is not strictly in the future.\\n- The trade has already used its full extension count.\\n- The new deadline would push the trade past the absolute lifetime cap.\\n- The new deadline is not later than the current one (an \"extension\"\\nthat shortens the deadline would consume budget while giving the\\nbuyer nothing).",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "new_deadline",
+          "type": "u64"
+        }
+      ],
+      "name": "extend_deadline",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Retrieve the video proof record for a trade, if any.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_video_proof",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "VideoProofRecord"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Submit hashed delivery manifest fields for a funded trade.\\nOnly seller may submit, and only once per trade.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "seller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "driver_name_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "driver_id_hash",
+          "type": "string"
+        }
+      ],
+      "name": "submit_manifest",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Apply a pending amendment after the other party signs it.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "acceptor",
+          "type": "address"
+        }
+      ],
+      "name": "accept_amendment",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Allow the seller to cancel a trade before the buyer funds it.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "cancel_by_seller",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Confirms delivery of goods, transitioning the trade from `Funded` to\\n`Delivered` and recording `delivered_at` on both the trade and the\\nrelease sequence.\\n\\n**Caller:** buyer only \\xe2\\x80\\x94 `trade.buyer.require_auth()` is enforced.\\n\\n**Precondition:** trade status must be `Funded`; panics otherwise.\\n\\n**Emits:** [`DeliveryConfirmedEvent`] with `trade_id` and `delivered_at` timestamp.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "confirm_delivery",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "buyer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "source_amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "dest_min",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "path",
+          "type": {
+            "vec": {
+              "element_type": "address"
+            }
+          }
+        }
+      ],
+      "name": "deposit_with_path",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns the chronological list of stored events for a trade.\\nReturns an empty Vec if the trade has no recorded events or does not exist.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_trade_history",
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "TradeEvent"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Propose updated trade terms. The counter-party must accept before funding.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "proposer",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "buyer_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "seller_loss_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "expires_at",
+          "type": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        }
+      ],
+      "name": "propose_amendment",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Anchor a delivery video's IPFS CID on-chain for a specific trade.\\n\\nEither the buyer or the seller may submit video proof.\\nThe trade must be in `Funded` or `Disputed` status.\\nOnly one video proof is allowed per trade \\xe2\\x80\\x94 attempting to overwrite panics.\\n\\n`ipfs_cid` must be a non-empty IPFS content identifier.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "submitter",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "ipfs_cid",
+          "type": "string"
+        }
+      ],
+      "name": "submit_video_proof",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Withdraw or reject a pending amendment. Either trade party may withdraw it.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "withdraw_amendment",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Claim an auto-refund on a trade whose expiry deadline has passed.\\n\\nEither the buyer or the seller may call this once `expires_at` has been\\nreached and the trade is still in `Funded` status (i.e. the buyer has\\nnot yet confirmed delivery and no dispute is active). The full escrowed\\namount is returned to the buyer.\\n\\nReverts if:\\n- The trade has no `expires_at` deadline set.\\n- The current ledger timestamp is before `expires_at`.\\n- The trade is not in `Funded` status (already delivered, disputed, etc.).\\n- The caller is neither the buyer nor the seller.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "claim_expiry_refund",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Returns a snapshot of cumulative contract counters: `(total_trades, total_disputes, total_resolved)`.\\n\\n- `total_trades`   \\xe2\\x80\\x93 number of trades ever created via `create_trade`\\n- `total_disputes` \\xe2\\x80\\x93 number of disputes ever raised via `initiate_dispute`\\n- `total_resolved` \\xe2\\x80\\x93 number of disputes resolved via `resolve_dispute`",
+      "inputs": [],
+      "name": "get_contract_metrics",
+      "outputs": [
+        {
+          "tuple": {
+            "value_types": [
+              "u64",
+              "u64",
+              "u64"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the active extension policy, falling back to the defaults when\\nthe admin has not configured one (#194).",
+      "inputs": [],
+      "name": "get_extension_policy",
+      "outputs": [
+        {
+          "udt": {
+            "name": "ExtensionPolicy"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Report a trade's remaining extension budget (#194).\\n\\nRead-only, so a client can warn before the parties sign an extension\\nthat turns out to be their last.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_extension_status",
+      "outputs": [
+        {
+          "udt": {
+            "name": "ExtensionStatus"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Fetch on-chain release sequence timestamps for a trade.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_release_sequence",
+      "outputs": [
+        {
+          "udt": {
+            "name": "ReleaseSequence"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Configure the extension caps. Admin only (#194).\\n\\nBoth values are bounded by `EXTENSION_POLICY_CEILING_*` so that the cap\\nremains a meaningful protection for buyers even against a compromised\\nadmin key. `max_extensions` of zero is permitted and disables extensions\\nentirely.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "max_extensions",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "max_total_extension_secs",
+          "type": "u64"
+        }
+      ],
+      "name": "set_extension_policy",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Finalize a previously initiated path payment once cNGN has been received.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "finalize_path_payment",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the pending amendment, if one exists.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_pending_amendment",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "PendingTradeAmendment"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the evidence hash most recently submitted by `submitter` (legacy).\\nReturns `None` if no evidence has been submitted yet.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "submitter",
+          "type": "address"
+        }
+      ],
+      "name": "get_evidence",
+      "outputs": [
+        {
+          "option": {
+            "value_type": "bytes"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Whether `trade_id` must be resolved by quorum rather than by a single\\nmediator.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "requires_quorum",
+      "outputs": [
+        "bool"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Resolve a disputed trade with loss-sharing payouts.\\nOnly the registered mediator may call this.\\n\\n# Payout Math with Loss-Sharing\\n\\nGiven:\\n- `total`              = total escrowed amount\\n- `seller_gets_bps`    = mediator's ruling: what fraction seller deserves (0\\xe2\\x80\\x9310_000)\\n- `buyer_loss_bps`     = buyer's share of any loss (from trade creation)\\n- `seller_loss_bps`    = seller's share of any loss (from trade creation)\\n- `fee_bps`            = platform fee in basis points (e.g. 100 = 1%)\\n\\nStep 1: Calculate the loss amount\\nloss_bps = 10_000 - seller_gets_bps\\n(e.g., if seller_gets_bps = 7_000, then loss_bps = 3_000 = 30% loss)\\n\\nStep 2: Distribute the loss according to agreed ratios\\nbuyer_loss_amount  = total * loss_bps * buyer_loss_bps  / (10_000 * 10_000)\\nseller_loss_amount = total * loss_bps * seller_loss_bps / (10_000 * 10_000)\\n\\nStep 3: Calculate raw payouts\\nseller_raw   = total - seller_loss_amount\\nbuyer_refund = total - seller_raw\\n\\nStep 4: Deduct platform fee from seller's portion only\\nfee        = seller_raw *",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller_gets_bps",
+          "type": "u32"
+        }
+      ],
+      "name": "resolve_dispute",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Submit evidence for an active dispute. Buyer, seller, or any mediator\\nmay call this any number of times while the trade is Disputed.\\nAll evidence submissions are stored as an append-only list on-chain,\\ncreating an immutable audit trail.\\n\\n`ipfs_hash` is typically an IPFS CID pointing to the evidence content.\\n`description_hash` is an optional IPFS CID or hash describing the evidence.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "ipfs_hash",
+          "type": "string"
+        },
+        {
+          "doc": "",
+          "name": "description_hash",
+          "type": "string"
+        }
+      ],
+      "name": "submit_evidence",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Formally initiate a dispute on a funded trade, recording the reason on-chain.\\n\\nEither the buyer or the seller may call this while the trade is `Funded`.\\nCalling this:\\n- Transitions the trade to `TradeStatus::Disputed` (freezing the escrow)\\n- Persists a `DisputeRecord` under `DataKey::DisputeData(trade_id)`\\n- Emits a `DisputeInitiated` event containing the trade ID, initiator,\\nand the supplied `reason_hash`\\n\\n`reason_hash` should be an IPFS CID or the SHA-256 hex digest of a\\ndispute brief so the full content lives off-chain but is committed here.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "initiator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "reason_hash",
+          "type": "string"
+        }
+      ],
+      "name": "initiate_dispute",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Cast a weighted vote on a high-value dispute (#195).\\n\\nEach approved mediator may vote once. When the weight backing a single\\noutcome reaches `required_weight`, the dispute settles immediately on\\nthat outcome \\xe2\\x80\\x94 no further call is needed.\\n\\n`rationale_hash` is mandatory: a vote that moves someone's money should\\nbe accountable to a stated reason, and the hash is what the audit trail\\nand the dashboard display.\\n\\nReverts if:\\n- The caller is not an approved mediator.\\n- The trade is not in `Disputed` status.\\n- The trade does not require quorum (use `resolve_dispute`).\\n- This mediator has already voted.\\n- `rationale_hash` is empty or oversized.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "seller_gets_bps",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "rationale_hash",
+          "type": "string"
+        }
+      ],
+      "name": "cast_dispute_vote",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Votes cast so far on a disputed trade, in the order they were cast.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_dispute_votes",
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "MediatorVote"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return all evidence records submitted for a trade, in chronological order.\\nReturns an empty vector if no evidence has been submitted yet.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_evidence_list",
+      "outputs": [
+        {
+          "vec": {
+            "element_type": {
+              "udt": {
+                "name": "EvidenceRecord"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Return the active quorum policy, or the disabled default when the admin\\nhas not configured one.",
+      "inputs": [],
+      "name": "get_quorum_config",
+      "outputs": [
+        {
+          "udt": {
+            "name": "QuorumConfig"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Configure the quorum policy. Admin only.\\n\\n`fallback_min_weight` may not exceed `required_weight`: a fallback\\nthreshold above the quorum threshold could never be reached by a vote\\nset that failed quorum, which would strand the escrow.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "doc": "",
+          "name": "value_threshold",
+          "type": "i128"
+        },
+        {
+          "doc": "",
+          "name": "required_weight",
+          "type": "u32"
+        },
+        {
+          "doc": "",
+          "name": "vote_window_secs",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "fallback_min_weight",
+          "type": "u32"
+        }
+      ],
+      "name": "set_quorum_config",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Retrieve the `DisputeRecord` stored by `initiate_dispute()`, if any.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        }
+      ],
+      "name": "get_dispute_record",
+      "outputs": [
+        {
+          "option": {
+            "value_type": {
+              "udt": {
+                "name": "DisputeRecord"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "A mediator's vote weight. Unconfigured mediators carry\\n[`DEFAULT_MEDIATOR_WEIGHT`].",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        }
+      ],
+      "name": "get_mediator_weight",
+      "outputs": [
+        "u32"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Set a mediator's vote weight. Admin only.\\n\\nCapped at [`MAX_MEDIATOR_WEIGHT`] so weighting cannot quietly collapse a\\nquorum back into a single decisive signature.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "mediator",
+          "type": "address"
+        },
+        {
+          "doc": "",
+          "name": "weight",
+          "type": "u32"
+        }
+      ],
+      "name": "set_mediator_weight",
+      "outputs": []
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Resolve a quorum dispute that never reached quorum, once its vote window\\nhas closed (#195).\\n\\nWithout this, a quorum that fails to assemble would lock the escrow\\npermanently \\xe2\\x80\\x94 trading the single-mediator trust problem for a worse\\nliveness one. The plurality outcome is applied, provided at least\\n`fallback_min_weight` has voted.\\n\\nCallable by either trade party or any approved mediator: the parties are\\nthe ones whose funds are stuck, so they must not depend on a mediator\\nchoosing to act.\\n\\nTies resolve to the lowest `seller_gets_bps` among the tied outcomes \\xe2\\x80\\x94\\nthe buyer-protective reading, since the buyer is the party whose funds\\nare held and who did not receive the goods in question.",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "trade_id",
+          "type": "u64"
+        },
+        {
+          "doc": "",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "resolve_dispute_by_fallback",
+      "outputs": []
+    }
+  }
+]

@@ -51,15 +51,22 @@ export function VirtualizedList<T>({
   emptyState,
 }: VirtualizedListProps<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const totalHeight = Math.min(items.length * rowHeight, maxHeight);
 
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
+    initialRect: { width: 0, height: totalHeight },
     overscan: 10,
   });
-
-  const totalHeight = Math.min(items.length * rowHeight, maxHeight);
+  const virtualItems = virtualizer.getVirtualItems();
+  const rows = virtualItems.length > 0
+    ? virtualItems.map(({ index, start }) => ({ index, start }))
+    : Array.from(
+        { length: Math.min(items.length, Math.ceil(totalHeight / Math.max(rowHeight, 1))) },
+        (_, index) => ({ index, start: index * rowHeight }),
+      );
 
   if (isEmpty) {
     return (
@@ -89,13 +96,13 @@ export function VirtualizedList<T>({
           position: "relative",
         }}
       >
-        {virtualizer.getVirtualItems().map((virtualRow) => {
-          const item = items[virtualRow.index];
+        {rows.map(({ index, start }) => {
+          const item = items[index];
           return (
             <div
-              key={keyExtractor(item, virtualRow.index)}
+              key={keyExtractor(item, index)}
               role="listitem"
-              data-index={virtualRow.index}
+              data-index={index}
               ref={virtualizer.measureElement}
               data-virtual-row=""
               style={{
@@ -103,10 +110,10 @@ export function VirtualizedList<T>({
                 top: 0,
                 left: 0,
                 width: "100%",
-                transform: `translateY(${virtualRow.start}px)`,
+                transform: `translateY(${start}px)`,
               }}
             >
-              {renderItem(item, virtualRow.index)}
+              {renderItem(item, index)}
             </div>
           );
         })}

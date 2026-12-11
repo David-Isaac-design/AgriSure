@@ -270,7 +270,12 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
         const walletAddress = caller(req, res);
         if (!walletAddress) return;
 
-        const { cooperativeId } = req.params;
+        const rawCooperativeId = req.params.cooperativeId;
+        const cooperativeId = Array.isArray(rawCooperativeId) ? rawCooperativeId[0] : rawCooperativeId;
+        if (!cooperativeId) {
+          res.status(400).json({ error: "Invalid cooperative id" });
+          return;
+        }
         const query = req.query as unknown as z.infer<typeof cooperativeExportQuerySchema>;
 
         const membership = await prisma.cooperativeMember.findFirst({
@@ -305,8 +310,8 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
           const parser = new Parser({ fields: cooperativeCsvFields, header: true });
           res.write(`\ufeff${parser.parse([])}\n`);
 
-          let cursor: string | undefined;
-          let totals = { amountUsdc: 0, feeUsdc: 0, netUsdc: 0 };
+          let cursor: number | undefined;
+          const totals = { amountUsdc: 0, feeUsdc: 0, netUsdc: 0 };
 
           for (;;) {
             const batch = await prisma.trade.findMany({
@@ -319,7 +324,7 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
             if (batch.length === 0) break;
 
             const rows = batch.map((trade: unknown) => {
-              const row = serializeCooperativeTrade(trade as any);
+              const row = serializeCooperativeTrade(trade as unknown as Record<string, unknown>);
               totals.amountUsdc += row.amountUsdc;
               totals.feeUsdc += row.feeUsdc;
               totals.netUsdc += row.netUsdc;
@@ -327,7 +332,7 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
             });
 
             res.write(`${parser.parse(rows)}\n`);
-            cursor = (batch[batch.length - 1] as { id: string }).id;
+            cursor = batch[batch.length - 1].id;
             if (batch.length < COOPERATIVE_EXPORT_BATCH_SIZE) break;
           }
 
@@ -358,8 +363,8 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
           "Trade ID | Buyer | Seller | Amount | Fee | Net | Status",
         ];
 
-        let totals = { amountUsdc: 0, feeUsdc: 0, netUsdc: 0 };
-        let cursor: string | undefined;
+        const totals = { amountUsdc: 0, feeUsdc: 0, netUsdc: 0 };
+        let cursor: number | undefined;
 
         for (;;) {
           const batch = await prisma.trade.findMany({
@@ -372,7 +377,7 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
           if (batch.length === 0) break;
 
           batch.forEach((trade: unknown) => {
-            const row = serializeCooperativeTrade(trade as any);
+            const row = serializeCooperativeTrade(trade as unknown as Record<string, unknown>);
             totals.amountUsdc += row.amountUsdc;
             totals.feeUsdc += row.feeUsdc;
             totals.netUsdc += row.netUsdc;
@@ -381,7 +386,7 @@ export function createTradeExportRouter(prisma: PrismaClient = defaultPrisma) {
             );
           });
 
-          cursor = (batch[batch.length - 1] as { id: string }).id;
+          cursor = batch[batch.length - 1].id;
           if (batch.length < COOPERATIVE_EXPORT_BATCH_SIZE) break;
         }
 

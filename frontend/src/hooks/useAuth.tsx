@@ -265,19 +265,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const exp = payload.exp;
     if (!exp) return;
 
-    const expiresIn = exp * 1000 - Date.now();
-    if (expiresIn <= 0) {
-      clearStoredToken();
-      setState((prev) => ({
-        ...prev,
-        token: null,
-        isAuthenticated: false,
-      }));
-      return;
-    }
-
     const refreshBuffer = 60 * 1000;
-    const timeout = setTimeout(() => {
+    const deadline = exp * 1000 - refreshBuffer;
+    let timeout: ReturnType<typeof setTimeout>;
+    const checkExpiry = () => {
+      const remaining = deadline - Date.now();
+      if (remaining > 0) {
+        // Browsers overflow delays above a signed 32-bit integer. Recheck
+        // long-lived sessions in bounded intervals instead of expiring early.
+        timeout = setTimeout(checkExpiry, Math.min(remaining, 2_147_483_647));
+        return;
+      }
       clearStoredToken();
       setState((prev) => ({
         ...prev,
@@ -285,8 +283,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: false,
         error: "Session expired. Please authenticate again.",
       }));
-    }, expiresIn - refreshBuffer);
-
+    };
+    checkExpiry();
     return () => clearTimeout(timeout);
   }, [state.token]);
 

@@ -69,10 +69,10 @@ export default function AdminContractScreen({ navigation }: Props) {
     setMedSignError(null);
     setMedTxHash(null);
     try {
-      const { signedXDR } = await signTransaction(medTx.unsignedXdr, {
+      const { signedTxXdr } = await signTransaction(medTx.unsignedXdr, {
         networkPassphrase: Networks.TESTNET,
       });
-      const { txHash } = await adminApi.submitSignedXdr(signedXDR);
+      const { txHash } = await adminApi.submitSignedXdr(signedTxXdr);
       setMedTxHash(txHash);
     } catch (err: unknown) {
       setMedSignError(err instanceof Error ? err.message : 'Signing failed');

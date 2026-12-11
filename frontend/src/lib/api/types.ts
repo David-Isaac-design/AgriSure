@@ -32,7 +32,7 @@ export interface TradeListResponse {
 
 export interface TradeStatsResponse {
   totalTrades: number;
-  totalVolume: number;
+  totalVolume: string;
   openTrades: number;
 }
 
@@ -106,6 +106,8 @@ export interface SearchResultItem {
   id: string;
   title: string;
   subtitle?: string;
+  status?: string;
+  createdAt?: string;
 }
 
 export interface SearchResponse {

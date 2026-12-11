@@ -91,7 +91,7 @@ describe('ResolutionForm', () => {
       await user.type(bpsInput, '5000');
 
       // buyer = floor(98000 * 5000 / 10000) = 49000
-      expect(screen.getByText('49,000')).toBeInTheDocument();
+      expect(screen.getAllByText('49,000')).toHaveLength(2);
     });
   });
 
@@ -202,6 +202,7 @@ describe('ResolutionForm', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /sign resolution/i })).not.toBeDisabled();
       });
+      expect(screen.getByRole('alert')).toHaveTextContent('API error');
     });
   });
 });

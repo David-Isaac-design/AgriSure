@@ -184,7 +184,7 @@ Multiple wallet addresses should be comma-separated. Whitespace is automatically
 Run tests with:
 
 ```bash
-npm test -- --testPathPattern="streams|Breadcrumb|useAdmin"
+npm test -- --testPathPatterns="streams|Breadcrumb|useAdmin"
 ```
 
 ## Integration Notes

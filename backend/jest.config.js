@@ -2,17 +2,23 @@
 module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
+  testTimeout: 15_000,
   roots: ["<rootDir>/src", "<rootDir>/prisma"],
   testMatch: ["**/__tests__/**/*.test.ts", "**/?(*.)+(spec|test).ts"],
+  // The latency microbenchmark is run by its own CI step so it cannot measure
+  // contention from unrelated Jest workers.
+  testPathIgnorePatterns: ["<rootDir>/src/__tests__/performance\\.load\\.test\\.ts$"],
   moduleFileExtensions: ["ts", "js", "json"],
   transform: {
-    "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.json" }],
+    // The production build type-checks the application. Jest transpiles test
+    // fixtures so stale fixture-only type annotations don't block execution.
+    "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.json", diagnostics: false }],
   },
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   modulePaths: ["<rootDir>"],
-  setupFiles: ["<rootDir>/src/__tests__/setup.ts"],
+  setupFilesAfterEnv: ["<rootDir>/src/__tests__/setup.ts"],
   collectCoverage: true,
   coverageDirectory: "<rootDir>/coverage",
   coverageReporters: ["text", "lcov", "clover"],
@@ -21,6 +27,7 @@ module.exports = {
     "!src/**/*.d.ts",
     "!src/index.ts",
     "!src/**/*.types.ts",
+    "!src/__tests__/performance.load.test.ts",
   ],
   coverageThreshold: {
     global: {
@@ -32,4 +39,5 @@ module.exports = {
   },
   forceExit: true,
   detectOpenHandles: true,
+  maxWorkers: 2,
 };

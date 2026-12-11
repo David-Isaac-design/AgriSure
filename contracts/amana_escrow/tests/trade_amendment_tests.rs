@@ -145,6 +145,7 @@ fn funding_before_acceptance_wins_the_race() {
 
     let result = h.client().try_accept_amendment(&trade_id, &h.buyer);
     assert!(result.is_err(), "amendment must not apply to a funded trade");
+    assert!(h.client().get_pending_amendment(&trade_id).is_none());
 
     let trade = h.client().get_trade(&trade_id);
     assert!(matches!(trade.status, TradeStatus::Funded));

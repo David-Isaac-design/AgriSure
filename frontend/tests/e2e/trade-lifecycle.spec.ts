@@ -1,7 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../helpers/wallet-fixture';
 
 const BUYER_ADDRESS = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
-const SELLER_ADDRESS = 'GA4T33YK6H6D5E7ZQY5W3J2L7F8K9B0N1M2P3Q4R5S6T7U8V9W0X1Y2Z3';
+const SELLER_ADDRESS = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
+const API_CORS_HEADERS = {
+  'access-control-allow-origin': 'http://localhost:3000',
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'authorization, content-type, idempotency-key, x-correlation-id, x-request-id',
+};
 
 function testJwt(walletAddress: string) {
   const payload = {
@@ -19,6 +25,7 @@ async function seedAuthenticatedWallet(page: Page, address = BUYER_ADDRESS) {
   await page.addInitScript(
     ({ token, addr }) => {
       window.sessionStorage.setItem('amana_jwt', token);
+      window.localStorage.removeItem('amana:draft-trade');
       const freighter = {
         isConnected: async () => ({ isConnected: true }),
         isAllowed: async () => ({ isAllowed: true }),
@@ -34,10 +41,11 @@ async function seedAuthenticatedWallet(page: Page, address = BUYER_ADDRESS) {
 }
 
 async function mockStellarRpc(page: Page) {
-  await page.route('https://soroban-testnet.stellar.org/**', async (route) => {
+  await page.route(/^https:\/\/soroban-testnet\.stellar\.org(?:\/.*)?$/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
+      headers: API_CORS_HEADERS,
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, result: { hash: 'mock-tx-hash' } }),
     });
   });
@@ -48,13 +56,18 @@ test.describe('Trade Lifecycle E2E', () => {
     await seedAuthenticatedWallet(page);
     await mockStellarRpc(page);
 
-    await page.route('http://localhost:4000/trades', async (route) => {
+    await page.route('**/api/v1/trades**', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: API_CORS_HEADERS });
+        return;
+      }
       if (route.request().method() !== 'POST') {
         await route.fallback();
         return;
       }
       await route.fulfill({
         status: 201,
+        headers: API_CORS_HEADERS,
         contentType: 'application/json',
         body: JSON.stringify({
           tradeId: '4294967297',
@@ -74,8 +87,9 @@ test.describe('Trade Lifecycle E2E', () => {
 
     await page.getByRole('button', { name: /review trade/i }).click();
     await page.getByRole('button', { name: /lock funds & create trade/i }).click();
+    await page.getByRole('button', { name: 'Accept & Proceed', exact: true }).click();
 
-    await expect(page.getByText(/trade created/i)).toBeVisible();
+    await expect(page.getByText('Trade Created', { exact: true })).toBeVisible();
     await expect(page.getByText('4294967297')).toBeVisible();
     await expect(page.getByText('mock-tx-hash')).toBeVisible();
   });
@@ -84,7 +98,7 @@ test.describe('Trade Lifecycle E2E', () => {
     await seedAuthenticatedWallet(page);
     await mockStellarRpc(page);
 
-    await page.route('http://localhost:4000/trades/4294967297', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/4294967297', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -101,7 +115,7 @@ test.describe('Trade Lifecycle E2E', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades/4294967297/deposit', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/4294967297/deposit', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -123,7 +137,7 @@ test.describe('Trade Lifecycle E2E', () => {
     await seedAuthenticatedWallet(page);
     await mockStellarRpc(page);
 
-    await page.route('http://localhost:4000/trades/4294967297', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/4294967297', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -141,9 +155,16 @@ test.describe('Trade Lifecycle E2E', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades/4294967297/confirm', async (route) => {
+    let confirmRequestReceived = false;
+    await page.route('**/api/v1/trades/4294967297/confirm**', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: API_CORS_HEADERS });
+        return;
+      }
+      confirmRequestReceived = route.request().method() === 'POST';
       await route.fulfill({
         status: 200,
+        headers: API_CORS_HEADERS,
         contentType: 'application/json',
         body: JSON.stringify({ unsignedXdr: 'confirm-delivery-xdr' }),
       });
@@ -152,11 +173,9 @@ test.describe('Trade Lifecycle E2E', () => {
     await page.goto('/trades/4294967297');
     await page.waitForLoadState('networkidle');
 
-    const confirmButton = page.getByRole('button', { name: /confirm/i }).first();
-    if (await confirmButton.isVisible()) {
-      await confirmButton.click();
-      await expect(page.getByText(/delivery confirmed|confirmed/i)).toBeVisible();
-    }
+    await page.getByRole('button', { name: 'Confirm Delivery', exact: true }).click();
+    await expect(page.getByText(/confirm delivery signed successfully/i)).toBeVisible();
+    expect(confirmRequestReceived).toBe(true);
   });
 
   test('initiates a dispute on an active trade', async ({ page }) => {
@@ -165,7 +184,7 @@ test.describe('Trade Lifecycle E2E', () => {
 
     let disputeRequestBody: unknown;
 
-    await page.route('http://localhost:4000/trades/stats', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/stats', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -173,7 +192,7 @@ test.describe('Trade Lifecycle E2E', () => {
       });
     });
 
-    await page.route('http://localhost:4000/wallet/balance', async (route) => {
+    await page.route('http://localhost:4000/api/v1/wallet/balance', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -181,7 +200,7 @@ test.describe('Trade Lifecycle E2E', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades?**', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades?**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -203,7 +222,7 @@ test.describe('Trade Lifecycle E2E', () => {
       });
     });
 
-    await page.route('http://localhost:4000/trades/T-DISPUTE-1/dispute', async (route) => {
+    await page.route('http://localhost:4000/api/v1/trades/T-DISPUTE-1/dispute', async (route) => {
       disputeRequestBody = route.request().postDataJSON();
       await route.fulfill({
         status: 200,
@@ -234,11 +253,16 @@ test.describe('Trade Lifecycle E2E', () => {
     const tradeId = '4294967300';
 
     let createdTrade = false;
-    await page.route('http://localhost:4000/trades', async (route) => {
+    await page.route('**/api/v1/trades**', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: API_CORS_HEADERS });
+        return;
+      }
       if (route.request().method() === 'POST') {
         createdTrade = true;
         await route.fulfill({
           status: 201,
+          headers: API_CORS_HEADERS,
           contentType: 'application/json',
           body: JSON.stringify({ tradeId, unsignedXdr: 'create-trade-xdr' }),
         });
@@ -257,8 +281,9 @@ test.describe('Trade Lifecycle E2E', () => {
     await page.getByRole('button', { name: /continue to negotiation/i }).click();
     await page.getByRole('button', { name: /review trade/i }).click();
     await page.getByRole('button', { name: /lock funds & create trade/i }).click();
+    await page.getByRole('button', { name: 'Accept & Proceed', exact: true }).click();
 
-    await expect(page.getByText(/trade created/i)).toBeVisible();
+    await expect(page.getByText('Trade Created', { exact: true })).toBeVisible();
     expect(createdTrade).toBe(true);
   });
 });

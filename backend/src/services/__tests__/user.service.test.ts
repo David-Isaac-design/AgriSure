@@ -233,7 +233,7 @@ describe("UserService", () => {
       });
 
       const profile = await getPublicProfile(realWallet);
-      expect(profile!.display_name).toBe("User");
+      expect(profile!.displayName).toBe("User");
     });
 
     it("should return null if user not found", async () => {

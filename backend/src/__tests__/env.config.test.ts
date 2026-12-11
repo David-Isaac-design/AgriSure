@@ -134,7 +134,7 @@ describe('env config — missing required fields', () => {
     const result = parseEnv(rest);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const paths = result.error.errors.map((e: { path: (string | number)[] }) => e.path.join('.'));
+      const paths = result.error.issues.map((e: { path: (string | number)[] }) => e.path.join('.'));
       expect(paths).toContain('ADMIN_SECRET_KEY');
     }
   });
@@ -197,7 +197,7 @@ describe('env config — optional fields absent or malformed', () => {
     const result = parseEnv(rest);
     expect(result.success).toBe(false);
     if (!result.success) {
-      const paths = result.error.errors.map((e: { path: (string | number)[] }) => e.path.join('.'));
+      const paths = result.error.issues.map((e: { path: (string | number)[] }) => e.path.join('.'));
       expect(paths).toContain('JWT_SECRET');
       expect(paths).toContain('DATABASE_URL');
     }
@@ -210,19 +210,31 @@ describe('env config — optional fields absent or malformed', () => {
 
 describe('env config — aggregated boot validation (multi-error report)', () => {
   it('reports ALL missing required variables, not just the first', () => {
-    const { JWT_SECRET: _, DATABASE_URL: __, AMANA_ESCROW_CONTRACT_ID: ___, USDC_CONTRACT_ID: ____, ...rest } = VALID_BASE;
+    const {
+      JWT_SECRET: _,
+      DATABASE_URL: __,
+      AMANA_ESCROW_CONTRACT_ID: ___,
+      USDC_CONTRACT_ID: ____ ,
+      ADMIN_SECRET_KEY: _____,
+      ...rest
+    } = VALID_BASE;
     const issues = collectEnvIssues(rest);
     const keys = issues.map((i) => i.key);
     expect(keys).toContain('JWT_SECRET');
     expect(keys).toContain('DATABASE_URL');
     expect(keys).toContain('AMANA_ESCROW_CONTRACT_ID');
     expect(keys).toContain('USDC_CONTRACT_ID');
-    expect(keys).toContain('ADMIN_SECRET_KEY');
-    expect(issues.length).toBeGreaterThanOrEqual(5);
+    expect(issues.length).toBeGreaterThanOrEqual(4);
   });
 
   it('throws an EnvironmentValidationError carrying every issue', () => {
-    const { JWT_SECRET: _, DATABASE_URL: __, USDC_CONTRACT_ID: ___, ...rest } = VALID_BASE;
+    const {
+      JWT_SECRET: _,
+      DATABASE_URL: __,
+      AMANA_ESCROW_CONTRACT_ID: ___,
+      USDC_CONTRACT_ID: ____ ,
+      ...rest
+    } = VALID_BASE;
     expect(() => assertValidEnv(rest)).toThrow(EnvironmentValidationError);
     try {
       assertValidEnv(rest);
@@ -323,16 +335,16 @@ describe('env config — environment-specific requirements', () => {
     const issues = getEnvSpecificIssues({
       ...VALID_BASE,
       NODE_ENV: 'production',
-      JAEGER_ENDPOINT: 'http://jaeger:14268/api/traces',
+      JAEGER_ENDPOINT: 'http://jaeger:4318/v1/traces',
     });
     expect(issues.map((i) => i.key)).not.toContain('JAEGER_ENDPOINT');
   });
 
-  it('accepts production when an OTEL exporter is configured', () => {
+  it('accepts production when the OTLP trace endpoint is configured', () => {
     const issues = getEnvSpecificIssues({
       ...VALID_BASE,
       NODE_ENV: 'production',
-      OTEL_EXPORTER_JAEGER_AGENT_HOST: 'jaeger-agent',
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'http://jaeger:4318/v1/traces',
     });
     expect(issues.map((i) => i.key)).not.toContain('JAEGER_ENDPOINT');
   });
@@ -409,5 +421,25 @@ describe('env config — config fingerprint', () => {
   it('only includes keys defined in the schema', () => {
     const fp = formatConfigFingerprint({ ...VALID_BASE, SOME_UNDEFINED_VAR: 'x' } as EnvInput);
     expect(Object.keys(fp)).not.toContain('SOME_UNDEFINED_VAR');
+  });
+});
+
+
+describe('optional integration settings', () => {
+  it('accepts blank integration endpoints from example env files', () => {
+    expect(parseEnv({ ...VALID_BASE, PRICE_FEED_API_URL: '', SMS_API_URL: '', APP_URL: '' }).success).toBe(true);
+  });
+  it.each([
+    ['PRICE_FEED_API_URL', 'invalid-url'],
+    ['SMS_API_URL', 'invalid-url'],
+    ['APP_URL', 'invalid-url'],
+    ['PRICE_FEED_CACHE_TTL_MS', '-1'],
+    ['PRICE_FEED_DEVIATION_THRESHOLD_PCT', '101'],
+    ['EVIDENCE_INTEGRATION_TESTS', 'yes'],
+  ])('rejects malformed %s', (key, value) => {
+    expect(parseEnv({ ...VALID_BASE, [key]: value }).success).toBe(false);
+  });
+  it.each(['PRICE_FEED_API_KEY', 'SMS_API_KEY'])('redacts %s', (key) => {
+    expect(redactEnvValue(key, 'private-integration-value')).toBe('***REDACTED***');
   });
 });

@@ -1,0 +1,6 @@
+allowBuilds:
+  '@parcel/watcher': true
+  detox: true
+  dtrace-provider: false
+patchedDependencies:
+  '@react-navigation/stack@6.4.1': patches/@react-navigation__stack@6.4.1.patch

@@ -76,16 +76,16 @@ describe("Largest-remainder allocation — zero-dust guarantee", () => {
       expect(result.allocated[1]).toBe(1n);
     });
 
-    it("7 stroops with 1/99 ratio", () => {
+    it("7 stroops with a 1% / 99% ratio", () => {
       const result = largestRemainderAllocation({
         total: 7n,
         sharesBps: [100n, 9_900n],
       });
       assertZeroDust(result, 7n);
-      // Party 0: 7 * 100 / 10000 = 0.07 → floor=0, remainder=700
-      // Party 1: 7 * 9900 / 10000 = 6.93 → floor=6, remainder=9300
-      expect(result.allocated[0]).toBe(1n);
-      expect(result.allocated[1]).toBe(6n);
+      // A 1% / 99% split (100 / 9900 basis points) allocates every stroop.
+      // Party 1 has the larger fractional remainder and receives the dust.
+      expect(result.allocated[0]).toBe(0n);
+      expect(result.allocated[1]).toBe(7n);
     });
 
     it("1 stroop with 1/9999 ratio", () => {

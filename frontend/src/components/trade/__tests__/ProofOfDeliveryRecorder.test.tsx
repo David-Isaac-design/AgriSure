@@ -35,7 +35,7 @@ describe('ProofOfDeliveryRecorder', () => {
     render(<ProofOfDeliveryRecorder onUpload={jest.fn()} />);
 
     expect(
-      screen.getByText(/record a video is not supported/i),
+      screen.getByText(/in-browser recording is not supported/i),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/upload video/i)).toBeInTheDocument();
   });
@@ -70,30 +70,26 @@ describe('ProofOfDeliveryRecorder', () => {
       value: { getUserMedia: jest.fn().mockResolvedValue(stream) },
     });
 
-    let onDataAvailable: ((e: any) => void) | undefined;
-    let onStop: (() => void) | undefined;
-
     class MockMediaRecorder {
       state = 'inactive';
       mimeType = 'video/webm';
+      ondataavailable?: (event: { data: Blob }) => void;
+      onstop?: () => void;
       constructor(public stream: MediaStream) {}
       start() {
         this.state = 'recording';
       }
       stop() {
         this.state = 'inactive';
-        onDataAvailable?.({ data: new Blob(['rec'], { type: 'video/webm' }) });
-        onStop?.();
-      }
-      addEventListener(type: string, cb: any) {
-        if (type === 'dataavailable') onDataAvailable = cb;
-        if (type === 'stop') onStop = cb;
+        this.ondataavailable?.({ data: new Blob(['rec'], { type: 'video/webm' }) });
+        this.onstop?.();
       }
       static isTypeSupported() {
         return true;
       }
     }
     (window as any).MediaRecorder = MockMediaRecorder;
+    jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
 
     const onUpload = jest.fn().mockResolvedValue(undefined);
     render(<ProofOfDeliveryRecorder onUpload={onUpload} maxDurationMs={1000} />);

@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/wallet-fixture';
 
 test.describe('Trades Page Visual Tests', () => {
   test('trades page header matches snapshot', async ({ page }) => {
     await page.goto('/trades');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toHaveText('Trades');
+    await expect(page.getByRole('tablist', { name: 'Filter by status' })).toBeVisible();
     const header = page.locator('header').first();
     await expect(header).toHaveScreenshot('trades-header.png');
   });

@@ -22,6 +22,8 @@ export const SECRET_ENV_KEYS: ReadonlySet<string> = new Set([
   'PINATA_SECRET',
   'PINATA_JWT',
   'PINATA_API_KEY',
+  'PRICE_FEED_API_KEY',
+  'SMS_API_KEY',
 ]);
 
 /** Redact a raw env value if it corresponds to a secret key. */
@@ -62,10 +64,21 @@ export const envSchema = z.object({
   JWT_AUDIENCE: z.string().default('amana-api'),
   REDIS_URL: z.string().default('redis://localhost:6379'),
   CORS_ORIGINS: z.string().default(''),
-  DATABASE_URL: z.string(),
+  DATABASE_URL: z.string().min(1),
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   API_PUBLIC_URL: z.string().url().optional(),
+
+  // Optional market-data and notification integrations. Blank example values
+  // mean the integration has not been configured.
+  PRICE_FEED_API_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  PRICE_FEED_API_KEY: z.string().optional(),
+  PRICE_FEED_CACHE_TTL_MS: z.coerce.number().int().positive().optional(),
+  PRICE_FEED_DEVIATION_THRESHOLD_PCT: z.coerce.number().min(0).max(100).optional(),
+  SMS_API_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  SMS_API_KEY: z.string().optional(),
+  APP_URL: z.union([z.string().url(), z.literal('')]).optional(),
+  EVIDENCE_INTEGRATION_TESTS: z.enum(['0', '1']).optional(),
 
   // Stellar / Soroban
   STELLAR_NETWORK: z
@@ -122,8 +135,8 @@ export const envSchema = z.object({
   ZIPKIN_ENDPOINT: z.string().optional(),
   PROMETHEUS_PORT: z.coerce.number().optional(),
   OTEL_SERVICE_NAME: z.string().optional(),
-  OTEL_EXPORTER_JAEGER_AGENT_HOST: z.string().optional(),
-  OTEL_EXPORTER_JAEGER_AGENT_PORT: z.coerce.number().optional(),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(),
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: z.string().optional(),
   // Tail-based trace sampling (#231)
   TRACE_BASELINE_RATE: z.coerce.number().min(0).max(1).default(0.1),
   TRACE_SLOW_THRESHOLD_MS: z.coerce.number().int().positive().default(2000),
@@ -302,7 +315,7 @@ export function getEnvSpecificIssues(
     const hasTraceBackend = Boolean(
       normalized.JAEGER_ENDPOINT ||
         normalized.ZIPKIN_ENDPOINT ||
-        normalized.OTEL_EXPORTER_JAEGER_AGENT_HOST ||
+        normalized.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ||
         normalized.OTEL_EXPORTER_OTLP_ENDPOINT,
     );
     if (!hasTraceBackend) {

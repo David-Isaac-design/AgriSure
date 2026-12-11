@@ -1,11 +1,14 @@
 #![no_std]
 
 #[cfg(test)]
+extern crate std;
+
+#[cfg(test)]
 mod tests;
 
 /// Shared admin signer fixture for contract unit and integration tests (#108).
 /// Available on native / test builds only; excluded from the WASM artifact.
-#[cfg(not(feature = "wasm"))]
+#[cfg(not(target_arch = "wasm32"))]
 pub mod test_fixture;
 
 /// Admin transaction payload builder — issue #98.
@@ -50,9 +53,9 @@ pub const MAX_HASH_LEN: u32 = 256;
 
 /// Current on-chain persistent storage schema version. Bump this whenever the
 /// persistent layout changes so a future upgrade can branch on
-/// `get_schema_version()` and run the matching migration. Version 2 appends the
-/// configurable trade amount keys; older deployments use the documented default.
-pub const CURRENT_SCHEMA_VERSION: u32 = 2;
+/// `get_schema_version()` and run the matching migration. Version 3 appends the
+/// pending-amendment key; older deployments read it as absent.
+pub const CURRENT_SCHEMA_VERSION: u32 = 3;
 
 /// Schema version for deployments created before the version key was stored.
 pub const LEGACY_SCHEMA_VERSION: u32 = 1;

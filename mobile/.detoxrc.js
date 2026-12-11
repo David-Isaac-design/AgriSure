@@ -71,7 +71,7 @@ module.exports = {
       type: 'android.emulator',
       device: {
         // Minimum supported Android version — see docs/DEVICE_MATRIX.md.
-        avdName: 'Pixel_6_API_34',
+        avdName: 'Pixel_2_API_34_AOSP',
       },
     },
   },

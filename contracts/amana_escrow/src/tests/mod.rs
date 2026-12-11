@@ -6,6 +6,7 @@ pub mod fee_update_tests;
 pub mod generated_schema_tests;
 pub mod gas_footprint_tests;
 pub mod migration_tests;
+pub mod mutation_regression_tests;
 pub mod min_trade_tests;
 pub mod partial_delivery_tests;
 pub mod trade_data_tests;

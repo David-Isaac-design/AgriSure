@@ -26,6 +26,8 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: "http://localhost:3000",
+    // Keep API mocks deterministic; service workers bypass Playwright routes.
+    serviceWorkers: "block",
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
@@ -89,7 +91,11 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: "pnpm dev",
+    command: "npm run dev",
+    env: {
+      NEXT_PUBLIC_ADMIN_WALLETS: 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU,GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA001',
+      NEXT_PUBLIC_MEDIATOR_WALLETS: 'GEXAMPLEMEDIATORPUBLICKEY1',
+    },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -8,15 +8,12 @@ name: Terraform Plan
 
 on:
   pull_request:
+    # Keep fmt/validate available as a branch-protection check on every PR;
+    # only the AWS plan matrix is gated on infrastructure being enabled.
     branches: [main, develop]
-    paths:
-      - "infra/terraform/**"
-      - ".github/workflows/terraform-*.yml"
-      - "scripts/terraform-lock-test.sh"
 
 permissions:
   contents: read
-  id-token: write        # OIDC → AWS plan role (no long-lived keys)
   pull-requests: write   # plan summary comment
 
 env:
@@ -29,6 +26,8 @@ jobs:
     name: fmt + validate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
@@ -45,13 +44,44 @@ jobs:
             echo "::endgroup::"
           done
 
+  aws_mode:
+    name: AWS infrastructure mode
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - name: Report AWS plan availability
+        id: mode
+        env:
+          AWS_INFRASTRUCTURE_ENABLED: ${{ vars.AWS_INFRASTRUCTURE_ENABLED }}
+          SAME_REPOSITORY_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [[ "$AWS_INFRASTRUCTURE_ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            if [[ "$SAME_REPOSITORY_PR" == "true" ]]; then
+              echo "AWS is enabled. The dev and staging plans will use the configured GitHub OIDC plan roles." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "AWS is enabled, but this pull request comes from a fork. Plan jobs remain skipped because fork PRs do not receive the repository's AWS OIDC access." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "AWS plans for dev and staging are intentionally skipped. Terraform formatting and validation still run. Set the repository variable \`AWS_INFRASTRUCTURE_ENABLED\` to \`true\` only after the AWS remote state, OIDC roles, and required Terraform secrets are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   plan:
     name: plan (${{ matrix.environment }})
-    needs: fmt-validate
-    # Fork PRs do not receive an OIDC token; they get fmt/validate only.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    needs: [fmt-validate, aws_mode]
+    # This explicit opt-in defaults to false when the repository variable is unset.
+    # Fork PRs also remain unable to request the AWS OIDC plan role.
+    if: needs.aws_mode.outputs.enabled == 'true' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write       # OIDC → AWS plan role (no long-lived keys)
+      pull-requests: write  # plan summary comment
     strategy:
       fail-fast: false
       matrix:

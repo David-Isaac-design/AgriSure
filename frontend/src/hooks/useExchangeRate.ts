@@ -8,7 +8,7 @@ const DEFAULT_RATE = 1;
  * Expected response shape: { rate: number } where rate is NGN per 1 cNGN.
  */
 const EXCHANGE_RATE_ENDPOINT =
-  (import.meta as { env?: Record<string, string> }).env?.VITE_EXCHANGE_RATE_ENDPOINT ??
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_EXCHANGE_RATE_ENDPOINT ??
   '/api/exchange-rate/cngn-ngn';
 
 export interface UseExchangeRateResult {

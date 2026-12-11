@@ -7,7 +7,8 @@ export const USDC_ISSUER_TESTNET =
   process.env.USDC_ISSUER ?? "GDDD3FRCH55BSYNKISYY242HQNIBOH35CQP42NSJABR62XK2JOV5MED6";
 
 // Read network configuration from environment
-const stellarNetwork = process.env.STELLAR_NETWORK || 'testnet';
+const configuredNetwork = (process.env.STELLAR_NETWORK || 'testnet').toLowerCase();
+const stellarNetwork = configuredNetwork === 'mainnet' ? 'mainnet' : 'testnet';
 const stellarRpcUrl = process.env.STELLAR_RPC_URL || '';
 
 export const networkType = stellarNetwork as 'testnet' | 'mainnet';

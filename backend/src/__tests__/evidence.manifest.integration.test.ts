@@ -15,6 +15,7 @@ import {
   EvidenceService,
   EvidenceAccessDeniedError,
   EvidenceTradeNotFoundError,
+  computeSha256,
 } from "../services/evidence.service";
 import {
   ManifestService,
@@ -22,6 +23,7 @@ import {
   ManifestNotFoundError,
   ManifestAccessDeniedError,
 } from "../services/manifest.service";
+import { EncryptionService } from "../services/encryption.service";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -60,8 +62,11 @@ function createMockIpfs(cid = "bafybeicid000") {
 }
 
 function makeVideoFile(name = "proof.mp4", mime = "video/mp4", size = 1024): Express.Multer.File {
+  const buffer = mime === "video/webm"
+    ? Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x86, 0x81, 0x01])
+    : Buffer.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
   return {
-    buffer: Buffer.alloc(size),
+    buffer,
     originalname: name,
     mimetype: mime,
     size,
@@ -100,14 +105,15 @@ describe("Evidence round-trip", () => {
         filename: "proof.mp4",
         mimeType: "video/mp4",
         uploadedBy: BUYER,
-        createdAt: new Date("2026-01-01T00:00:00Z"),
+        createdAt: new Date(),
       };
       prisma.tradeEvidence.create = jest.fn().mockResolvedValue(createdRecord);
 
       const uploadResult = await evidenceService.uploadVideoEvidence(
         TRADE_ID,
         BUYER,
-        makeVideoFile()
+        makeVideoFile(),
+        computeSha256(makeVideoFile().buffer)
       );
 
       expect(uploadResult.cid).toBe(uploadedCid);
@@ -181,7 +187,7 @@ describe("Evidence round-trip", () => {
       prisma.tradeEvidence.create = jest.fn().mockResolvedValue({ id: 99 });
 
       const file = makeVideoFile("evidence.webm", "video/webm", 2048);
-      await evidenceService.uploadVideoEvidence(TRADE_ID, SELLER, file);
+      await evidenceService.uploadVideoEvidence(TRADE_ID, SELLER, file, computeSha256(file.buffer));
 
       expect(prisma.tradeEvidence.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -210,21 +216,24 @@ describe("Manifest round-trip", () => {
     tradeId: TRADE_ID,
     callerAddress: SELLER,
     driverName: "Jane Driver",
+    driverPhone: "+2348012345678",
     driverIdNumber: "DL-99887766",
     vehicleRegistration: "LG-234-XYZ",
     routeDescription: "Lagos → Ibadan",
     expectedDeliveryAt: new Date(Date.now() + 86400000).toISOString(),
   };
 
+  const encryption = new EncryptionService();
   const storedManifest = {
     id: 7,
     tradeId: TRADE_ID,
-    driverName: "Jane Driver",
-    driverIdNumber: "DL-99887766",
+    driverName: encryption.encrypt("Jane Driver", TRADE_ID),
+    driverPhone: encryption.encrypt("+2348012345678", TRADE_ID),
+    driverIdNumber: encryption.encrypt("DL-99887766", TRADE_ID),
     driverNameHash: "a".repeat(64),
     driverIdHash: "b".repeat(64),
-    vehicleRegistration: "LG-234-XYZ",
-    routeDescription: "Lagos → Ibadan",
+    vehicleRegistration: encryption.encrypt("LG-234-XYZ", TRADE_ID),
+    routeDescription: encryption.encrypt("Lagos → Ibadan", TRADE_ID),
     expectedDeliveryAt: new Date(Date.now() + 86400000),
     createdAt: new Date(),
   };
@@ -292,8 +301,8 @@ describe("Manifest round-trip", () => {
       const view = await manifestService.getManifestByTradeId(TRADE_ID, SELLER);
 
       expect(view.roleView).toBe("seller");
-      expect((view as any).driverName).toBe(storedManifest.driverName);
-      expect((view as any).driverIdNumber).toBe(storedManifest.driverIdNumber);
+      expect((view as any).driverName).toBe("Jane Driver");
+      expect((view as any).driverIdNumber).toBe("DL-99887766");
       expect((view as any).driverNameHash).toBe(storedManifest.driverNameHash);
       expect((view as any).driverIdHash).toBe(storedManifest.driverIdHash);
     });

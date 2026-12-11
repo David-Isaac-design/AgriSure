@@ -1,18 +1,14 @@
 {
-  "cli": {
-    "requireCommit": true
-  },
   "expo": {
     "name": "Amana",
     "slug": "amana-mobile",
     "version": "0.1.0",
     "scheme": "amanavault",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
-      "supportsTabletMode": true,
+      "supportsTablet": true,
       "bundleIdentifier": "com.amana.mobile",
       "scheme": "amanavault",
       "associatedDomains": [
@@ -25,10 +21,6 @@
       }
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
       "scheme": "amanavault",
       "intentFilters": [
         {
@@ -51,7 +43,6 @@
       "permissions": ["android.permission.ACCESS_COARSE_LOCATION"]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-secure-store",
@@ -69,12 +60,7 @@
         }
       ],
       [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#ffffff",
-          "sounds": ["./assets/notification-sound.wav"]
-        }
+        "expo-notifications"
       ]
     ],
     "extra": {

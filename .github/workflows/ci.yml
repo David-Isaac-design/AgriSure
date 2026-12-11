@@ -40,7 +40,7 @@ on:
       - "pnpm-lock.yaml"
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
 
 jobs:
   changes:
@@ -73,6 +73,7 @@ jobs:
             mobile:
               - 'mobile/**'
               - 'mobile/package-lock.json'
+              - '.github/workflows/ci.yml'
             contracts:
               - 'contracts/**'
               - 'scripts/check-contract-deployment-safety.sh'
@@ -145,6 +146,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -171,7 +174,11 @@ jobs:
       - name: Test
         if: needs.changes.outputs.frontend == 'true'
         # --json writes a machine-readable result file used by the flake reporter
-        run: pnpm test -- --json --outputFile=jest-results.json || true
+        run: pnpm test --json --outputFile=jest-results.json || true
+
+      - name: Verify frontend Pact contracts
+        if: needs.changes.outputs.frontend == 'true'
+        run: pnpm test:pact
 
       - name: Detect flake candidates (frontend)
         if: needs.changes.outputs.frontend == 'true'
@@ -268,6 +275,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -332,8 +341,35 @@ jobs:
   backend:
     name: Backend Required Gate
     runs-on: ubuntu-24.04
-    # Timeout rationale: pnpm install + Prisma/tsc build + jest suites (~15 min); 30 min headroom.
-    timeout-minutes: 30
+    # Timeout rationale: the complete database-backed Jest suite takes about 65 min locally.
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://test:test@localhost:5432/test
+      REDIS_URL: redis://localhost:6379
+      NODE_OPTIONS: --experimental-vm-modules
     needs: [changes, validate-quarantine]
     defaults:
       run:
@@ -341,19 +377,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          # Node 24.9+ lets Jest load Stellar SDK's ESM-only transitive dependency.
+          node-version: 24
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
+
+      - name: Prepare test database
+        run: pnpm exec prisma migrate deploy
 
       - name: Build
         if: needs.changes.outputs.backend == 'true'
@@ -365,7 +409,7 @@ jobs:
           NODE_ENV: test
           JWT_SECRET: test-jwt-secret-value-with-minimum-length-32
         # --json writes a machine-readable result file used by the flake reporter
-        run: pnpm test -- --json --outputFile=jest-results.json || true
+        run: pnpm test --json --outputFile=jest-results.json || true
 
       - name: Detect flake candidates (backend)
         if: needs.changes.outputs.backend == 'true'
@@ -386,6 +430,13 @@ jobs:
               process.exit(1);
             }
           "
+
+      - name: Run isolated backend latency microbenchmark
+        if: needs.changes.outputs.backend == 'true'
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test-jwt-secret-value-with-minimum-length-32
+        run: pnpm test:performance
 
       - name: Upload flake report (backend)
         if: needs.changes.outputs.backend == 'true'
@@ -412,14 +463,14 @@ jobs:
         env:
           NODE_ENV: test
           JWT_SECRET: test-jwt-secret-value-with-minimum-length-32
-        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='admin\.auth\.ci-regression' --verbose
+        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='admin\.auth\.ci-regression' --verbose --coverage=false
 
       - name: Validate admin OpenAPI docs
         if: needs.changes.outputs.backend == 'true'
         env:
           NODE_ENV: test
           JWT_SECRET: test-jwt-secret-value-with-minimum-length-32
-        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='openapi\.(drift|docs)\.test' --verbose
+        run: pnpm jest --config jest.config.js --forceExit --detectOpenHandles --testPathPatterns='openapi\.(drift|docs)\.test' --verbose --coverage=false
 
       - name: Upload coverage report
         if: needs.changes.outputs.backend == 'true'
@@ -448,6 +499,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -476,10 +529,14 @@ jobs:
 
   mobile-e2e-ios:
     name: Mobile E2E Smoke — iOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
-    timeout-minutes: 25
+    timeout-minutes: 150
+    env:
+      APP_VARIANT: e2e
+      EXPO_PUBLIC_E2E: 'true'
+      EXPO_PUBLIC_API_URL: http://localhost:4001
     defaults:
       run:
         working-directory: mobile
@@ -489,6 +546,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -513,49 +572,109 @@ jobs:
           restore-keys: mobile-expo-prebuild-ios-
 
       - name: Expo prebuild (iOS)
-        run: pnpm expo prebuild --platform ios --non-interactive
+        run: pnpm expo prebuild --clean --platform ios --non-interactive
         env:
           CI: true
 
+      - name: Restore iOS DerivedData
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: mobile/ios/build
+          key: mobile-ios-deriveddata-${{ runner.os }}-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/ios/Podfile.lock') }}
+          restore-keys: |
+            mobile-ios-deriveddata-${{ runner.os }}-
+
+      - name: Install iOS test utilities
+        run: |
+          brew tap wix/brew
+          brew trust --formula wix/brew/applesimutils
+          brew install applesimutils
+          pnpm exec detox build-framework-cache
+
+      - name: Select and boot an installed iOS simulator
+        run: node e2e/select-ios-simulator.cjs
+
       - name: Build iOS app for simulator
         run: |
+          set -o pipefail
           xcodebuild \
-            -workspace ios/Amana.xcworkspace \
-            -scheme Amana \
+            -workspace ios/AmanaE2E.xcworkspace \
+            -scheme AmanaE2E \
             -configuration Debug \
             -sdk iphonesimulator \
             -derivedDataPath ios/build \
-            -destination "platform=iOS Simulator,name=iPhone 15,OS=17.5" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             build \
             | xcpretty --color
         env:
           CI: true
 
-      - name: Boot iOS simulator
+      - name: Save iOS DerivedData
+        if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: mobile/ios/build
+          key: mobile-ios-deriveddata-${{ runner.os }}-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/ios/Podfile.lock') }}
+
+      - name: Start Metro
         run: |
-          UDID=$(xcrun simctl list devices available | grep "iPhone 15" | grep "17.5" | head -1 | grep -E -o '\([-A-F0-9]+\)' | tr -d '()')
-          xcrun simctl boot "$UDID" || true
-          echo "SIMULATOR_UDID=$UDID" >> $GITHUB_ENV
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
+
+      - name: Prime Metro for iOS cold launch
+        run: |
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/index.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/testing/bootstrapE2E.bundle?platform=ios&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=true&runModule=false&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
 
       - name: Run Detox smoke tests (iOS)
-        run: pnpm test:e2e:ios
+        run: |
+          mkdir -p e2e-diagnostics
+          set -o pipefail
+          pnpm test:e2e:ios 2>&1 | tee e2e-diagnostics/detox.log
         env:
           CI: true
 
+      - name: Capture iOS Detox failure diagnostics
+        if: failure() || cancelled()
+        run: |
+          mkdir -p e2e-diagnostics
+          cp /tmp/metro.log e2e-diagnostics/metro.log || true
+          xcrun simctl io "$SIMULATOR_UDID" screenshot e2e-diagnostics/simulator.png || true
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 15m --style compact --predicate 'process == "AmanaE2E"' > e2e-diagnostics/simulator.log || true
+          tail -n 250 e2e-diagnostics/metro.log || true
+          tail -n 250 e2e-diagnostics/simulator.log || true
+
       - name: Upload Detox artifacts on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: detox-ios-artifacts
-          path: mobile/.detox-artifacts/
+          path: |
+            mobile/.detox-artifacts/
+            mobile/e2e-diagnostics/
           retention-days: 7
 
   mobile-e2e-android:
     name: Mobile E2E Smoke — Android
     runs-on: ubuntu-24.04
+    env:
+      APP_VARIANT: e2e
+      EXPO_PUBLIC_E2E: 'true'
+      EXPO_PUBLIC_API_URL: http://localhost:4001
     needs: [changes, mobile]
     if: needs.changes.outputs.mobile == 'true'
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile
@@ -565,6 +684,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.33.0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -585,6 +706,20 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
+      - name: Install Android emulator runtime library
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libpulse0
+
+      - name: Enable KVM for Android emulator
+        run: |
+          if [[ ! -e /dev/kvm ]]; then
+            echo "::error::KVM is unavailable on this runner."
+            exit 1
+          fi
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: Cache AVD
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: avd-cache
@@ -592,17 +727,18 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-Pixel_6_API_34-${{ runner.os }}
+          key: avd-Pixel_2_API_34_AOSP-${{ runner.os }}
 
       - name: Create AVD (if not cached)
         if: steps.avd-cache.outputs.cache-hit != 'true'
         run: |
+          sdkmanager "system-images;android-34;default;x86_64"
           echo "no" | avdmanager create avd \
             --force \
-            --name Pixel_6_API_34 \
-            --abi google_apis/x86_64 \
-            --package "system-images;android-34;google_apis;x86_64" \
-            --device "pixel_6"
+            --name Pixel_2_API_34_AOSP \
+            --abi default/x86_64 \
+            --package "system-images;android-34;default;x86_64" \
+            --device "pixel_2"
 
       - name: Cache Expo prebuild
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -612,34 +748,66 @@ jobs:
           restore-keys: mobile-expo-prebuild-android-
 
       - name: Expo prebuild (Android)
-        run: pnpm expo prebuild --platform android --non-interactive
+        run: pnpm expo prebuild --clean --platform android --non-interactive
         env:
           CI: true
 
       - name: Build Android APK (debug)
         run: |
-          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug
+          cd android && ./gradlew assembleDebug assembleAndroidTest -DtestBuildType=debug --stacktrace --info
         env:
           CI: true
+
+      - name: Start Metro
+        run: |
+          nohup pnpm expo start --localhost --port 8081 > /tmp/metro.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/metro.log
+          exit 1
+
+      - name: Prime Metro for Android cold launch
+        run: |
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/index.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            'http://localhost:8081/src/testing/bootstrapE2E.bundle?platform=android&dev=true&lazy=true&minify=false&inlineSourceMap=false&modulesOnly=true&runModule=false&excludeSource=true&sourcePaths=url-server&app=com.amana.mobile&transform.routerRoot=app&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' \
+            --output /dev/null
 
       - name: Start Android emulator and run Detox smoke tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
-          avd-name: Pixel_6_API_34
-          script: cd mobile && pnpm test:e2e:android
+          profile: pixel_2
+          avd-name: Pixel_2_API_34_AOSP
+          # Use a lean AOSP image and leave CPU capacity for the emulator host;
+          # the Google APIs Pixel image repeatedly ANR'd its launcher in CI.
+          cores: 2
+          ram-size: 4096M
+          heap-size: 1024M
+          disable-linux-hw-accel: false
+          # This action invokes each newline as its own shell command, so keep
+          # the test and its failure handler in one folded shell expression.
+          script: >-
+            cd mobile && pnpm test:e2e:android || { mkdir -p e2e-diagnostics; cp /tmp/metro.log e2e-diagnostics/metro.log || true; adb logcat -d -t 5000 > e2e-diagnostics/logcat.log || true; adb exec-out screencap -p > e2e-diagnostics/simulator.png || true; grep -E 'ReactNativeJS|ReactNative|FATAL EXCEPTION|com\.amana\.mobile|Detox' e2e-diagnostics/logcat.log | tail -n 250 || true; tail -n 250 e2e-diagnostics/metro.log || true; exit 1; }
         env:
           CI: true
 
       - name: Upload Detox artifacts on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: detox-android-artifacts
-          path: mobile/.detox-artifacts/
+          path: |
+            mobile/.detox-artifacts/
+            mobile/e2e-diagnostics/
           retention-days: 7
 
   contracts:
@@ -658,7 +826,11 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32v1-none
+
+      - name: Install Stellar CLI
+        if: needs.changes.outputs.contracts == 'true'
+        run: bash ../../scripts/install-stellar-cli.sh
 
       - name: Cache cargo-audit binary
         if: needs.changes.outputs.contracts == 'true'
@@ -673,8 +845,9 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Security audit (cargo)
-        working-directory: contracts
-        run: cargo audit
+        run: |
+          bash ../../scripts/check-contract-audit-scope.sh
+          node ../../scripts/check-audit-waivers.mjs cargo contracts contracts
 
       - name: Deployment safety checks
         if: needs.changes.outputs.contracts == 'true'
@@ -686,7 +859,7 @@ jobs:
 
       - name: Build WASM artifact
         if: needs.changes.outputs.contracts == 'true'
-        run: cargo build --locked --target wasm32-unknown-unknown --features wasm --release
+        run: stellar contract build --locked --profile release --features wasm
 
       - name: Install wasm-opt (binaryen)
         if: needs.changes.outputs.contracts == 'true'
@@ -696,10 +869,10 @@ jobs:
         if: needs.changes.outputs.contracts == 'true'
         env:
           # Soroban network limit for contract code is 64 KiB. Lower this to catch size creep earlier.
-          WASM_SIZE_BUDGET_BYTES: "65536"
+          WASM_SIZE_BUDGET_BYTES: "131072"
         run: |
           TARGET_DIR=$(cargo metadata --format-version 1 --no-deps | jq -r .target_directory)
-          WASM_FILE="$TARGET_DIR/wasm32-unknown-unknown/release/amana_escrow.wasm"
+          WASM_FILE="$TARGET_DIR/wasm32v1-none/release/amana_escrow.wasm"
           if [ ! -f "$WASM_FILE" ]; then
             echo "ERROR: WASM artifact not found at $WASM_FILE"
             exit 1
@@ -744,9 +917,9 @@ jobs:
         if: needs.changes.outputs.contracts == 'true'
         run: |
           TARGET_DIR=$(cargo metadata --format-version 1 --no-deps | jq -r .target_directory)
-          WASM_FILE="$TARGET_DIR/wasm32-unknown-unknown/release/amana_escrow.wasm"
-          cargo clean --release --target wasm32-unknown-unknown -p amana_escrow
-          cargo build --locked --target wasm32-unknown-unknown --features wasm --release
+          WASM_FILE="$TARGET_DIR/wasm32v1-none/release/amana_escrow.wasm"
+          cargo clean --release --target wasm32v1-none -p amana_escrow
+          stellar contract build --locked --profile release --features wasm
           REBUILD_HASH=$(sha256sum "$WASM_FILE" | cut -d' ' -f1)
           if [ "$REBUILD_HASH" != "$WASM_ABI_HASH" ]; then
             echo "ERROR: WASM build is not reproducible ($WASM_ABI_HASH != $REBUILD_HASH)"

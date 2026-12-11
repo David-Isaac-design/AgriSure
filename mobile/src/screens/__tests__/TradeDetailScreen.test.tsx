@@ -1,133 +1,41 @@
-import React from 'react';
-import { render } from '@testing-library/react-native';
-import { TradeDetailScreen } from '../TradeDetailScreen';
-import type { Trade } from '../types/trade';
+import { ActivityIndicator } from 'react-native';
+import { render, waitFor } from '@testing-library/react-native';
+import { useTradeStore } from '../../stores/tradeStore';
+import TradeDetailScreen from '../TradeDetailScreen';
 
-// Mock the stores and components
-const mockTrade: Trade = {
-  id: 1,
-  tradeId: 'TRD123',
-  buyerAddress: 'GABC123',
-  sellerAddress: 'GDEF456',
-  amount: '100000',
-  amountUsdc: '100000',
-  assetCode: 'cNGN',
-  status: 'FUNDED',
-  buyerLossBps: 5000,
-  sellerLossBps: 5000,
-  createdAt: '2025-01-15T10:00:00Z',
-  updatedAt: '2025-01-15T10:00:00Z',
-};
-
-jest.mock('../stores/tradeStore', () => ({
-  useTradeStore: () => ({
-    trade: mockTrade,
-    isLoading: false,
-    error: null,
-    fetchTrade: jest.fn(),
-    updateTrade: jest.fn(),
-  }),
-}));
-
-jest.mock('../stores/authStore', () => ({
-  useAuthStore: () => ({
-    walletAddress: 'GABC123',
-    isAuthenticated: true,
-  }),
-}));
-
-jest.mock('../api/client', () => ({
-  default: {
-    get: jest.fn(),
-    post: jest.fn(),
-  },
-}));
-
+jest.mock('../../stores/tradeStore', () => ({ useTradeStore: jest.fn() }));
+jest.mock('../../stores/authStore', () => ({ useAuthStore: () => ({ token: null, clearAuth: jest.fn() }) }));
+jest.mock('../../hooks/useBiometrics', () => ({ useBiometrics: () => ({ authenticate: jest.fn() }) }));
+jest.mock('../../api/client', () => ({ __esModule: true, default: { get: jest.fn().mockResolvedValue({ data: [] }) } }));
+jest.mock('../../components/AdminErrorBanner', () => ({ AdminErrorBanner: () => null }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({
-    navigate: jest.fn(),
-    goBack: jest.fn(),
-  }),
-  useRoute: () => ({
-    params: { tradeId: 'TRD123' },
-  }),
-}));
-
-jest.mock('../components/AdminErrorBanner', () => ({
-  AdminErrorBanner: () => null,
-}));
-
 describe('TradeDetailScreen', () => {
-  it('renders trade details correctly', () => {
-    const { toJSON } = render(<TradeDetailScreen /> as any);
-    expect(toJSON()).toMatchSnapshot();
-  });
+  it('requests the trade from its navigation route and renders the loading screen', async () => {
+    const fetchTrade = jest.fn();
+    (useTradeStore as jest.Mock).mockReturnValue({
+      currentTrade: null,
+      isLoading: true,
+      errorView: null,
+      lastActionErrorView: null,
+      fetchTrade,
+      confirmDelivery: jest.fn(),
+      initiateDispute: jest.fn(),
+      releaseFunds: jest.fn(),
+      deposit: jest.fn(),
+      clearErrorView: jest.fn(),
+    });
 
-  it('shows loading state', () => {
-    jest.doMock('../stores/tradeStore', () => ({
-      useTradeStore: () => ({
-        trade: null,
-        isLoading: true,
-        error: null,
-        fetchTrade: jest.fn(),
-        updateTrade: jest.fn(),
-      }),
-    }));
-    const { toJSON } = render(<TradeDetailScreen /> as any);
-    expect(toJSON()).toMatchSnapshot();
-  });
+    const { UNSAFE_getByType } = render(
+      <TradeDetailScreen
+        route={{ params: { tradeId: 'TRD123' } } as any}
+        navigation={{ goBack: jest.fn(), navigate: jest.fn() } as any}
+      />,
+    );
 
-  it('shows error state', () => {
-    jest.doMock('../stores/tradeStore', () => ({
-      useTradeStore: () => ({
-        trade: null,
-        isLoading: false,
-        error: { message: 'Trade not found' },
-        fetchTrade: jest.fn(),
-        updateTrade: jest.fn(),
-      }),
-    }));
-    const { toJSON } = render(<TradeDetailScreen /> as any);
-    expect(toJSON()).toMatchSnapshot();
-  });
-
-  it('renders completed trade correctly', () => {
-    const completedTrade: Trade = {
-      ...mockTrade,
-      status: 'COMPLETED',
-    };
-    jest.doMock('../stores/tradeStore', () => ({
-      useTradeStore: () => ({
-        trade: completedTrade,
-        isLoading: false,
-        error: null,
-        fetchTrade: jest.fn(),
-        updateTrade: jest.fn(),
-      }),
-    }));
-    const { toJSON } = render(<TradeDetailScreen /> as any);
-    expect(toJSON()).toMatchSnapshot();
-  });
-
-  it('renders disputed trade correctly', () => {
-    const disputedTrade: Trade = {
-      ...mockTrade,
-      status: 'DISPUTED',
-    };
-    jest.doMock('../stores/tradeStore', () => ({
-      useTradeStore: () => ({
-        trade: disputedTrade,
-        isLoading: false,
-        error: null,
-        fetchTrade: jest.fn(),
-        updateTrade: jest.fn(),
-      }),
-    }));
-    const { toJSON } = render(<TradeDetailScreen /> as any);
-    expect(toJSON()).toMatchSnapshot();
+    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    await waitFor(() => expect(fetchTrade).toHaveBeenCalledWith('TRD123'));
   });
 });

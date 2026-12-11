@@ -18,4 +18,9 @@ export const authApi = {
     const response = await apiClient.post('/auth/refresh');
     return response.data;
   },
+
+  async getPermissions(): Promise<{ isAdmin: boolean }> {
+    const response = await apiClient.get('/auth/permissions');
+    return response.data;
+  },
 };

@@ -75,7 +75,7 @@ describe("Money-action flows — axe WCAG 2.1 AA", () => {
   });
 
   describe("TradeListItem — keyboard accessible", () => {
-    it("outer div has role=button, tabIndex=0, and aria-label", async () => {
+    it("has a keyboard-accessible trade summary beside its action buttons", async () => {
       const { TradeListItem } = await import("@/components/trade/TradeListItem");
       const { container } = render(
         <TradeListItem
@@ -89,10 +89,11 @@ describe("Money-action flows — axe WCAG 2.1 AA", () => {
           onDeposit={() => {}}
         />
       );
-      const card = container.querySelector('[role="button"]') as HTMLElement;
+      const card = container.querySelector("article") as HTMLElement;
       expect(card).toBeTruthy();
-      expect(card.getAttribute("tabIndex")).toBe("0");
-      expect(card.getAttribute("aria-label")).toMatch(/View trade t-1/);
+      const summaryButton = container.querySelector('button[aria-label^="View trade t-1"]');
+      expect(summaryButton).toBeTruthy();
+      expect(summaryButton).toHaveAttribute("type", "button");
       const depositBtn = container.querySelector('button[aria-label*="Deposit"]');
       expect(depositBtn).toBeTruthy();
       expect(await axe(container)).toHaveNoViolations();

@@ -51,6 +51,16 @@ function makeTestApp() {
     res.json({ message: 'test response' });
   });
 
+  app.post('/test', (_req: Request, res: Response) => {
+    res.json({ message: 'test response' });
+  });
+
+  app.get('/test-circular', (_req: Request, res: Response) => {
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    res.json(circular);
+  });
+
   app.post('/test-error', (req: Request, res: Response, next: NextFunction) => {
     const error = new Error('Test error');
     (error as any).status = 500;
@@ -183,7 +193,7 @@ describe('tracingMiddleware', () => {
       const app = createApp();
       
       const res = await request(app)
-        .get('/health')
+        .get('/health/live')
         .set('x-correlation-id', 'test-correlation-id');
       
       expect(res.status).toBe(200);
@@ -213,15 +223,9 @@ describe('tracingMiddleware', () => {
 
     it('should handle JSON serialization errors', async () => {
       // Mock a response that causes JSON serialization to fail
-      const circularRef = {};
-      (circularRef as any).self = circularRef;
-
-      const res = await request(app)
-        .post('/test')
-        .send(circularRef);
+      const res = await request(app).get('/test-circular');
       
-      // Should handle the error gracefully
-      expect([200, 400, 500]).toContain(res.status);
+      expect(res.status).toBe(500);
     });
   });
 
@@ -283,11 +287,7 @@ describe('Tracing utilities', () => {
       const { getTracer } = require('@opentelemetry/api');
       const mockSpan = getTracer().startSpan();
       
-      expect(mockSpan.setAttributes).toHaveBeenCalledWith(
-        expect.objectContaining({
-          'test.attribute': 'test-value',
-        })
-      );
+      expect(mockSpan.setAttribute).toHaveBeenCalledWith('test.attribute', 'test-value');
     });
   });
 });

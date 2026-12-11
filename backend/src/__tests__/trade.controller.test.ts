@@ -8,12 +8,37 @@ import { AuthService } from "../services/auth.service";
 import { errorHandler } from "../middleware/errorHandler";
 import { ErrorCode } from "../errors/errorCodes";
 
+// Jest hoists mock factories ahead of imports, so `var` keeps these factory
+// assignments initialized before the route module evaluates.
+// eslint-disable-next-line no-var
+var mockTradeService: Record<string, jest.Mock>;
+// eslint-disable-next-line no-var
+var mockContractService: Record<string, jest.Mock>;
+// eslint-disable-next-line no-var
+var mockBuildConfirmDeliveryTx: jest.Mock;
+// eslint-disable-next-line no-var
+var mockBuildReleaseFundsTx: jest.Mock;
+
 jest.mock("../services/trade.service", () => {
   mockTradeService = { createPendingTrade: jest.fn(), listUserTrades: jest.fn(), getTradeById: jest.fn(), getUserStats: jest.fn(), initiateDispute: jest.fn() };
   class MockTradeAccessDenied extends Error { constructor() { super("Forbidden"); this.name = "TradeAccessDeniedError"; } }
   class MockDisputeStatusError extends Error { status = 400; constructor() { super("Dispute status error"); this.name = "DisputeTradeStatusError"; } }
   class MockDisputeCategoryError extends Error { status = 400; constructor(cat: any) { super(`Invalid dispute category: ${cat}`); this.name = "DisputeCategoryValidationError"; } }
   return { TradeService: jest.fn(() => mockTradeService), TradeAccessDeniedError: MockTradeAccessDenied, DisputeTradeStatusError: MockDisputeStatusError, DisputeCategoryValidationError: MockDisputeCategoryError };
+});
+
+jest.mock("../services/contract.service", () => {
+  mockBuildConfirmDeliveryTx = jest.fn();
+  mockBuildReleaseFundsTx = jest.fn();
+  mockContractService = {
+    buildCreateTradeTx: jest.fn(),
+    buildDepositTx: jest.fn(),
+  };
+  return {
+    ContractService: jest.fn(() => mockContractService),
+    buildConfirmDeliveryTx: mockBuildConfirmDeliveryTx,
+    buildReleaseFundsTx: mockBuildReleaseFundsTx,
+  };
 });
 
 const app = express();
@@ -68,7 +93,9 @@ describe("TradeController", () => {
             secret,
             { algorithm: "HS256" },
         );
-        jest.spyOn(AuthService, "isTokenRevoked").mockResolvedValue(false);
+        jest.spyOn(AuthService, "validateToken").mockImplementation(async (rawToken) =>
+            jwt.decode(rawToken) as any,
+        );
     });
 
     afterEach(() => {
@@ -546,8 +573,8 @@ describe("TradeController", () => {
                 .send({ category: "quality" });
 
             expect(res.status).toBe(400);
-            // Schema-level validation returns { error: message } format
-            expect(res.body.error).toBeDefined();
+            expect(res.body.code).toBe(ErrorCode.VALIDATION_ERROR);
+            expect(res.body.message).toMatch(/reason/i);
         });
 
         it("returns 404 structured error if trade not found", async () => {
@@ -605,31 +632,29 @@ describe("TradeController", () => {
         });
 
         it("handles unauthorized access in buildDepositTx", async () => {
-            (TradeService.prototype.getTradeById as jest.Mock).mockRejectedValue(
-                new Error("Access denied")
-            );
+            mockTradeService.getTradeById.mockRejectedValue(new TradeAccessDeniedError());
 
             const res = await request(app)
                 .post("/trades/4294967297/deposit")
                 .set("Authorization", `Bearer ${strangerToken}`);
 
             expect(res.status).toBe(403);
-            expect(res.body.error).toBe("Forbidden");
+            expect(res.body.code).toBe(ErrorCode.TRADE_ACCESS_DENIED);
         });
 
         it("handles trade not found in confirmDelivery", async () => {
-            (TradeService.prototype.getTradeById as jest.Mock).mockResolvedValue(null);
+            mockTradeService.getTradeById.mockResolvedValue(null);
 
             const res = await request(app)
-                .post("/trades/9999999999/confirm-delivery")
+                .post("/trades/9999999999/confirm")
                 .set("Authorization", `Bearer ${token}`);
 
             expect(res.status).toBe(404);
-            expect(res.body.error).toBe("Trade not found");
+            expect(res.body.code).toBe(ErrorCode.TRADE_NOT_FOUND);
         });
 
         it("handles business logic violations in releaseFunds", async () => {
-            (TradeService.prototype.getTradeById as jest.Mock).mockResolvedValue({
+            mockTradeService.getTradeById.mockResolvedValue({
                 tradeId: "4294967297",
                 buyerAddress: buyerAddress,
                 sellerAddress: sellerAddress,
@@ -638,20 +663,22 @@ describe("TradeController", () => {
             });
 
             const res = await request(app)
-                .post("/trades/4294967297/release-funds")
+                .post("/trades/4294967297/release")
                 .set("Authorization", `Bearer ${token}`);
 
             expect(res.status).toBe(400);
-            expect(res.body.error).toBe("Trade must be DELIVERED to release funds (current: DISPUTED)");
+            expect(res.body.code).toBe(ErrorCode.TRADE_INVALID_STATUS);
+            expect(res.body.message).toBe("Trade must be DELIVERED to release funds (current: DISPUTED)");
         });
 
-        it("handles invalid trade ID format", async () => {
+        it("returns a structured not-found error for an unknown trade ID", async () => {
+            mockTradeService.getTradeById.mockResolvedValue(null);
             const res = await request(app)
                 .post("/trades/invalid-id/deposit")
                 .set("Authorization", `Bearer ${token}`);
 
-            expect(res.status).toBe(400);
-            expect(res.body.error).toBe("Trade id is required");
+            expect(res.status).toBe(404);
+            expect(res.body.code).toBe(ErrorCode.TRADE_NOT_FOUND);
         });
     });
 

@@ -69,7 +69,7 @@ export function parseArgs(argv: string[]): ClawbackArgs {
     } else if (arg.startsWith("--")) {
       const key = arg.slice(2);
       const next = argv[i + 1];
-      if (!next || next.startsWith("--")) {
+      if (next === undefined || next.startsWith("--")) {
         throw new Error(`Flag --${key} requires a value.`);
       }
       args[key] = next;

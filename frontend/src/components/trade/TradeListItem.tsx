@@ -46,32 +46,27 @@ export function TradeListItem({
 }: TradeListItemProps) {
   const { t } = useTranslation();
   const statusStyle = STATUS_STYLES[status] ?? STATUS_STYLES["DRAFT"];
-  const statusLabel = t(TRADE_STATUS_MESSAGE_KEYS[status] ?? TRADE_STATUS_MESSAGE_KEYS.DRAFT);
+  const statusLabel = TRADE_STATUS_MESSAGE_KEYS[status]
+    ? t(TRADE_STATUS_MESSAGE_KEYS[status])
+    : status;
 
   return (
-    <div
-      onClick={onView}
-      role="button"
-      tabIndex={0}
-      aria-label={t("tradeList.viewTradeSummaryAria", {
-        id: tradeId,
-        commodity,
-        amount: amountCngn,
-        status: statusLabel,
-      })}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onView();
-        }
-      }}
+    <article
       className="flex items-center justify-between p-4 bg-card border border-border-default rounded-lg mb-3 hover:border-gold/30 hover:bg-elevated transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
     >
       {/* Left — commodity + meta */}
-      <div className="flex flex-col gap-1 min-w-0">
-        <span className="text-lg font-medium text-text-primary truncate">
-          {commodity}
-        </span>
+      <button
+        type="button"
+        onClick={onView}
+        aria-label={t("tradeList.viewTradeSummaryAria", {
+          id: tradeId,
+          commodity,
+          amount: amountCngn,
+          status: statusLabel,
+        })}
+        className="flex flex-col gap-1 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2"
+      >
+        <span className="text-lg font-medium text-text-primary truncate">{commodity}</span>
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="bg-white/5 text-teal text-xs px-2 py-1 rounded">
@@ -83,13 +78,10 @@ export function TradeListItem({
         </div>
 
         <span className="font-mono text-text-muted text-sm">{tradeId}</span>
-      </div>
+      </button>
 
       {/* Right — amount + status + actions */}
-      <div
-        className="flex items-center gap-3"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex items-center gap-3">
         <div className="hidden sm:flex flex-col items-end gap-1">
           <span className="text-text-primary font-semibold text-sm">
             {amountCngn}{" "}
@@ -147,6 +139,6 @@ export function TradeListItem({
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

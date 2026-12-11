@@ -26,7 +26,7 @@ export function createStellarAccountCreateRouter(): Router {
    * Returns:
    *   { publicKey, encryptedSecretKey, funded }
    */
-  router.post("/", async (req: Request, res: Response) => {
+  router.post("/create", async (req: Request, res: Response) => {
     const fund = req.body?.fund === true;
     const isTestnet = env.STELLAR_NETWORK === "testnet";
 

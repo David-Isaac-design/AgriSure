@@ -1,0 +1,10 @@
+{
+  "vulnerabilities": [
+    {
+      "id": "CVE-2025-68121",
+      "paths": ["usr/local/bin/gosu"],
+      "expired_at": "2027-01-02T00:00:00Z",
+      "statement": "Gosu only switches user and execs a local process; the affected TLS session-resumption code is not used. Scope/evidence: docs/security/advisory-scope.md. Tracking: https://github.com/David-Isaac-design/AgriSure/pull/2"
+    }
+  ]
+}

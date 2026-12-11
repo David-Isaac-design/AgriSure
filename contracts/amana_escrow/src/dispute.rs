@@ -1,7 +1,7 @@
 //! Dispute lifecycle: initiation, single-mediator and quorum resolution,
 //! fallback resolution and evidence submission.
 
-use soroban_sdk::{Address, Bytes, Env, Strin     g, Vec, contractimpl, token};
+use soroban_sdk::{Address, Bytes, Env, String, Vec, contractimpl, token};
 
 use crate::*;
 
@@ -61,6 +61,14 @@ impl EscrowContract {
         Self::update_release_sequence(&env, &trade, |sequence, at| {
             sequence.disputed_at = Some(at);
         });
+
+        Self::record_trade_event(
+            &env,
+            trade_id,
+            "disputed",
+            initiator.clone(),
+            "dispute initiated",
+        );
 
         // Increment aggregate dispute counter
         let total_disputes: u64 = env
@@ -670,6 +678,14 @@ impl EscrowContract {
         env.storage()
             .instance()
             .set(&DataKey::TotalResolved, &(total_resolved + 1));
+
+        Self::record_trade_event(
+            &env,
+            trade_id,
+            "resolved",
+            mediator.clone(),
+            "dispute resolved",
+        );
 
         // 7. Emit event
         DisputeResolvedEvent {

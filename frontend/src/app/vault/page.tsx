@@ -105,7 +105,7 @@ export default function VaultPage() {
           ? "Permission required"
           : "Freighter not detected";
 
-  const vaultValue = stats?.totalVolume ?? 0;
+  const vaultValue = Number(stats?.totalVolume ?? 0);
   const escrowId = stats ? `${stats.totalTrades}-AX` : "0-AX";
   const sequenceId = stats ? `${stats.openTrades}-AF` : "0-AF";
 

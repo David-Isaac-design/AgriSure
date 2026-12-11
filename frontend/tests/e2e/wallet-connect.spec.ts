@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../helpers/wallet-fixture';
 
 const BUYER_ADDRESS = 'GDNM7WSJ7VIUVK2TSZ2OQES5XR2663TZEIBFXRDT56B5IRLHERVWSXMU';
 
@@ -33,10 +33,11 @@ async function seedAuthenticatedWallet(page: Page, address = BUYER_ADDRESS) {
 }
 
 test.describe('Wallet Connection Flow', () => {
-  test('redirects to login when no wallet is connected', async ({ page }) => {
+  test('offers wallet connection on the public trades page', async ({ page }) => {
     await page.goto('/trades');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/.*login.*|.*\/$/i);
+    await expect(page).toHaveURL(/\/trades$/);
+    await expect(page.getByRole('button', { name: 'Connect Wallet', exact: true }).first()).toBeVisible();
   });
 
   test('connects wallet via Freighter and stores JWT', async ({ page }) => {
@@ -55,7 +56,7 @@ test.describe('Wallet Connection Flow', () => {
       { addr: BUYER_ADDRESS },
     );
 
-    await page.route('http://localhost:4000/auth/challenge', async (route) => {
+    await page.route('http://localhost:4000/api/v1/auth/challenge', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -63,7 +64,7 @@ test.describe('Wallet Connection Flow', () => {
       });
     });
 
-    await page.route('http://localhost:4000/auth/verify', async (route) => {
+    await page.route('http://localhost:4000/api/v1/auth/verify', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -71,23 +72,16 @@ test.describe('Wallet Connection Flow', () => {
       });
     });
 
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    const connectButton = page.getByRole('button', { name: /connect|login|sign/i }).first();
-    if (await connectButton.isVisible()) {
-      await connectButton.click();
-    }
-
-    await page.waitForTimeout(1000);
-    const hasToken = await page.evaluate(() => window.sessionStorage.getItem('amana_jwt'));
-    expect(hasToken).toBeTruthy();
+    await page.goto('/vault');
+    await page.getByRole('button', { name: 'Connect Freighter', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('amana_jwt'))).toBeTruthy();
   });
 
   test('shows wallet address when connected', async ({ page }) => {
     await seedAuthenticatedWallet(page);
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(BUYER_ADDRESS.slice(0, 8))).toBeVisible();
+    await expect(page.getByRole('button', { name: `Copy wallet address ${BUYER_ADDRESS}`, exact: true })).toBeVisible();
   });
 });

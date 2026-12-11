@@ -139,7 +139,7 @@ impl H {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[should_panic(expected = "INVALID_LOSS_RATIO")]
+#[should_panic(expected = "buyer_loss_bps must not exceed 10000")]
 fn create_trade_rejects_out_of_range_buyer_bps() {
     let h = H::new();
     h.init();
@@ -149,7 +149,7 @@ fn create_trade_rejects_out_of_range_buyer_bps() {
 }
 
 #[test]
-#[should_panic(expected = "INVALID_LOSS_RATIO")]
+#[should_panic(expected = "seller_loss_bps must not exceed 10000")]
 fn create_trade_rejects_out_of_range_seller_bps() {
     let h = H::new();
     h.init();
@@ -183,7 +183,7 @@ fn create_trade_accepts_full_buyer_zero_seller_ratio() {
 }
 
 #[test]
-#[should_panic(expected = "INVALID_LOSS_RATIO")]
+#[should_panic(expected = "loss ratios must sum to 10000 (100%)")]
 fn create_trade_rejects_ratio_summing_over_10000() {
     let h = H::new();
     h.init();
@@ -192,7 +192,7 @@ fn create_trade_rejects_ratio_summing_over_10000() {
 }
 
 #[test]
-#[should_panic(expected = "INVALID_LOSS_RATIO")]
+#[should_panic(expected = "buyer_loss_bps must not exceed 10000")]
 fn create_trade_rejects_overflowing_ratio_pair() {
     let h = H::new();
     h.init();

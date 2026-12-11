@@ -15,7 +15,7 @@ ALTER TABLE "Trade"
 
 -- Backfill the asset-agnostic amount from the legacy column.
 UPDATE "Trade"
-  SET "amount" = "amountUsdc"
+  SET "amount" = CAST("amountUsdc" AS DECIMAL(20, 7))
   WHERE "amount" IS NULL;
 
 -- Backfill assetCode from the configured settlement asset (cNGN).

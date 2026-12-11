@@ -58,7 +58,8 @@ const FIXTURE_TRADES = [
 // ---------------------------------------------------------------------------
 
 function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
-  const url = req.url ?? '/';
+  const url = (req.url ?? '/').replace(/^\/api\/v1(?=\/)/, '');
+  const pathname = url.split('?')[0];
   const method = req.method ?? 'GET';
 
   res.setHeader('Content-Type', 'application/json');
@@ -93,25 +94,34 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
   }
 
   // Trade list
-  if (url.startsWith('/trades') && !url.includes('/TRD') && method === 'GET') {
+  if (/^\/trades(?:\?|$)/.test(url) && method === 'GET') {
     res.writeHead(200);
     res.end(
       JSON.stringify({
-        items: FIXTURE_TRADES,
+        trades: FIXTURE_TRADES,
+        total: FIXTURE_TRADES.length,
         pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
       }),
     );
     return;
   }
 
+  // Trade timeline must precede the single-trade route so a nested URL
+  // cannot be mistaken for the trade record itself.
+  if (pathname === '/trades/TRD-E2E-0001/timeline' && method === 'GET') {
+    res.writeHead(200);
+    res.end(JSON.stringify({ events: [] }));
+    return;
+  }
+
   // Single trade
-  if (url.match(/^\/trades\/TRD-E2E-0001/) && method === 'GET') {
+  if (pathname === '/trades/TRD-E2E-0001' && method === 'GET') {
     res.writeHead(200);
     res.end(JSON.stringify(FIXTURE_TRADES[0]));
     return;
   }
 
-  if (url.match(/^\/trades\/TRD-E2E-0002/) && method === 'GET') {
+  if (pathname === '/trades/TRD-E2E-0002' && method === 'GET') {
     res.writeHead(200);
     res.end(JSON.stringify(FIXTURE_TRADES[1]));
     return;

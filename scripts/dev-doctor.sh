@@ -6,12 +6,12 @@
 #   install command for every failure, then runs one smoke test per stack.
 #
 # Known failure modes → hint (keep this table in sync with the checks below):
-#   node missing / < 22          → nvm install 22 && nvm use 22
+#   node missing / < 24          → nvm install 24 && nvm use 24
 #   npm < 10                     → npm install -g npm@10
 #   git missing                  → https://git-scm.com/downloads
 #   docker missing / not running → https://docs.docker.com/get-docker/ (then start the daemon)
 #   rustup / cargo missing       → curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-#   wasm32 target missing        → rustup target add wasm32-unknown-unknown
+#   wasm32 target missing        → rustup target add wasm32v1-none
 #   stellar/soroban CLI missing  → cargo install --locked stellar-cli
 #   <stack>/node_modules missing → (cd <stack> && npm install)
 #   backend/.env missing         → cp backend/.env.example backend/.env
@@ -33,9 +33,9 @@ echo "== Core"
 has git && ok "git $(git --version | awk '{print $3}')" || bad "git missing" "https://git-scm.com/downloads"
 if has node; then
   v=$(major node --version)
-  [ "${v:-0}" -ge 22 ] && ok "node $(node --version)" || bad "node $(node --version) < 22" "nvm install 22 && nvm use 22"
+  [ "${v:-0}" -ge 24 ] && ok "node $(node --version)" || bad "node $(node --version) < 24" "nvm install 24 && nvm use 24"
 else
-  bad "node missing" "nvm install 22 && nvm use 22"
+  bad "node missing" "nvm install 24 && nvm use 24"
 fi
 if has npm; then
   v=$(major npm --version)
@@ -58,8 +58,8 @@ echo "== Contracts"
 if has cargo; then
   ok "cargo $(cargo --version | awk '{print $2}')"
   if has rustup; then
-    rustup target list --installed 2>/dev/null | grep -q wasm32-unknown-unknown \
-      && ok "wasm32-unknown-unknown target" || bad "wasm32 target missing" "rustup target add wasm32-unknown-unknown"
+    rustup target list --installed 2>/dev/null | grep -q wasm32v1-none \
+      && ok "wasm32v1-none target" || bad "wasm32 target missing" "rustup target add wasm32v1-none"
   fi
 else
   bad "rustup/cargo missing" "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"

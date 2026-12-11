@@ -14,7 +14,7 @@
  *   test('vault header matches snapshot', async ({ authenticatedPage }) => { ... });
  */
 
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type Page } from '../helpers/wallet-fixture';
 
 // ---------------------------------------------------------------------------
 // Fixture data — deterministic values that stay identical across every run.
@@ -81,7 +81,7 @@ export const FIXTURES = {
 
 function buildJwt(address: string): string {
   const payload = {
-    exp: Math.floor(Date.UTC(2099, 0, 1) / 1000), // far future — won't expire
+    exp: Math.floor(Date.parse('2026-03-01T13:00:00.000Z') / 1000), // one hour after the frozen clock
     walletAddress: address,
     role: 'user',
   };
@@ -94,7 +94,7 @@ function buildJwt(address: string): string {
 
 function buildAdminJwt(address: string): string {
   const payload = {
-    exp: Math.floor(Date.UTC(2099, 0, 1) / 1000),
+    exp: Math.floor(Date.parse('2026-03-01T13:00:00.000Z') / 1000),
     walletAddress: address,
     role: 'admin',
     isAdmin: true,
@@ -142,10 +142,12 @@ async function freezePageDynamics(page: Page): Promise<void> {
         transition-delay: 0s !important;
       }
     `;
-    document.head.appendChild(style);
-
-    // Disable smooth scroll behaviour.
-    document.documentElement.style.scrollBehavior = 'auto';
+    const applyStyles = () => {
+      document.head.appendChild(style);
+      document.documentElement.style.scrollBehavior = 'auto';
+    };
+    if (document.head) applyStyles();
+    else document.addEventListener('DOMContentLoaded', applyStyles, { once: true });
   });
 }
 
@@ -182,18 +184,23 @@ async function seedAuthenticatedWallet(
 async function mockApiRoutes(page: Page): Promise<void> {
   const API = 'http://localhost:4000';
 
+  // Catch-all for any other API calls — return empty 200 to avoid navigation failures.
+  await page.route(`${API}/**`, (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
+  );
+
   // Trade stats
-  await page.route(`${API}/trades/stats`, (r) =>
+  await page.route(`${API}/api/v1/trades/stats`, (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FIXTURES.stats) }),
   );
 
   // Wallet balance
-  await page.route(`${API}/wallet/balance`, (r) =>
+  await page.route(`${API}/api/v1/wallet/balance`, (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FIXTURES.walletBalance) }),
   );
 
   // Trade list (matches /trades?*)
-  await page.route(`${API}/trades?**`, (r) =>
+  await page.route(`${API}/api/v1/trades?**`, (r) =>
     r.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -205,7 +212,7 @@ async function mockApiRoutes(page: Page): Promise<void> {
   );
 
   // Single trade
-  await page.route(`${API}/trades/${FIXTURES.tradeId}`, (r) =>
+  await page.route(`${API}/api/v1/trades/${FIXTURES.tradeId}`, (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FIXTURES.trades[0]) }),
   );
 
@@ -245,10 +252,7 @@ async function mockApiRoutes(page: Page): Promise<void> {
     }),
   );
 
-  // Catch-all for any other API calls — return empty 200 to avoid navigation failures.
-  await page.route(`${API}/**`, (r) =>
-    r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
-  );
+
 }
 
 // ---------------------------------------------------------------------------
@@ -296,4 +300,4 @@ export const test = base.extend<VisualFixtures>({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect } from '../helpers/wallet-fixture';

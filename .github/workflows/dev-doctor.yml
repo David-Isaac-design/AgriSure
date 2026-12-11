@@ -24,7 +24,7 @@ jobs:
           out=$(bash scripts/dev-doctor.sh --no-smoke 2>&1); code=$?
           echo "$out"
           [ "$code" -ne 0 ] || { echo "expected failure on bare container"; exit 1; }
-          echo "$out" | grep -q "fix: nvm install 22" || { echo "missing node hint"; exit 1; }
+          echo "$out" | grep -q "fix: nvm install 24" || { echo "missing node hint"; exit 1; }
           echo "$out" | grep -q "fix: curl --proto" || { echo "missing rustup hint"; exit 1; }
 
   provisioned:
@@ -34,10 +34,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 22
+          node-version: 24
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32v1-none
       - name: Install dependencies and env files per doctor hints
         run: |
           for s in frontend backend mobile; do (cd $s && npm install --no-audit --no-fund --ignore-scripts); done

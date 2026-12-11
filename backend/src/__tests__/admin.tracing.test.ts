@@ -73,7 +73,12 @@ describe("adminMiddleware — tracing integration", () => {
     await adminMiddleware(mockReq as AuthRequest, mockRes, mockNext);
 
     expect(mockRes.status).toHaveBeenCalledWith(403);
-    expect(mockRes.json).toHaveBeenCalledWith({ error: "Forbidden: admin access required" });
+    expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({
+      code: "AUTH_ERROR",
+      message: "Forbidden: admin access required",
+      error: "Forbidden: admin access required",
+      details: {},
+    }));
     expect(mockNext).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { initDb } from './offline.service';
 import { driverApi } from '../api/driver';
 import { useAuthStore } from '../stores/authStore';

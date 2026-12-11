@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { pool } from '../db';
+import { pool } from '../lib/db';
 import { appLogger } from '../middleware/logger';
 import { sendSms } from './smsService';
 

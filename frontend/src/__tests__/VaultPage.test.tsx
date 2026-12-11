@@ -78,7 +78,7 @@ const AUTH_UNAUTHENTICATED = {
   isWalletConnected: false,
 };
 
-const MOCK_STATS = { totalTrades: 5, totalVolume: 50000, openTrades: 2 };
+const MOCK_STATS = { totalTrades: 5, totalVolume: "50000.0000000", openTrades: 2 };
 const MOCK_TRADES = {
   items: [
     {
@@ -228,7 +228,7 @@ describe("Vault Dashboard — error state", () => {
 describe("Vault Dashboard — empty state", () => {
   it("shows empty state when there are no trades", async () => {
     mockUseAuth.mockReturnValue(AUTH_AUTHENTICATED);
-    mockGetStats.mockResolvedValue({ totalTrades: 0, totalVolume: 0, openTrades: 0 });
+    mockGetStats.mockResolvedValue({ totalTrades: 0, totalVolume: "0.0000000", openTrades: 0 });
     mockList.mockResolvedValue({
       items: [],
       pagination: { page: 1, limit: 5, total: 0, totalPages: 0 },
@@ -243,7 +243,7 @@ describe("Vault Dashboard — empty state", () => {
 
   it("shows a Create Trade link in the empty state", async () => {
     mockUseAuth.mockReturnValue(AUTH_AUTHENTICATED);
-    mockGetStats.mockResolvedValue({ totalTrades: 0, totalVolume: 0, openTrades: 0 });
+    mockGetStats.mockResolvedValue({ totalTrades: 0, totalVolume: "0.0000000", openTrades: 0 });
     mockList.mockResolvedValue({
       items: [],
       pagination: { page: 1, limit: 5, total: 0, totalPages: 0 },

@@ -31,6 +31,8 @@ const messages: PartialMessages = {
     assetValue: "Iye Ọjà",
     platformFee: "Owó Pèpéle ({percent}%)",
     networkGasEst: "Ìṣirò Owó Network",
+    netSellerReceipt: "Owó Tí Olùtà Yóò Gbà",
+    netBuyerPayment: "Owó Tí Olùrà Yóò San",
     totalTradeValue: "Àpapọ̀ Iye Ìṣòwò",
     stellarPathPayment: "Ìsanwó Stellar Path",
     smartContractSecured: "ÀDÉHÙN ỌLỌ́GBỌ́N TI DÁÀBÒ BÒ Ó",

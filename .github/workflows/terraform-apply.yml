@@ -28,7 +28,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   TF_VERSION: "1.9.8"
@@ -36,9 +35,35 @@ env:
   AWS_REGION: us-east-1
 
 jobs:
+  aws_mode:
+    name: AWS infrastructure mode
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - name: Report apply availability
+        id: mode
+        env:
+          AWS_INFRASTRUCTURE_ENABLED: ${{ vars.AWS_INFRASTRUCTURE_ENABLED }}
+        run: |
+          if [[ "$AWS_INFRASTRUCTURE_ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "AWS infrastructure is enabled. The selected apply job may request its protected environment and OIDC apply role." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Terraform apply is intentionally skipped. No AWS credentials or OIDC token will be requested. Set the repository variable \`AWS_INFRASTRUCTURE_ENABLED\` to \`true\` only after AWS state, OIDC roles, GitHub environments, and Terraform secrets are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   apply:
     name: apply (${{ matrix.environment }})
+    needs: aws_mode
+    if: needs.aws_mode.outputs.enabled == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       max-parallel: 1
       fail-fast: true
